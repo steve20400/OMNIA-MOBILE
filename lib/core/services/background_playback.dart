@@ -198,12 +198,11 @@ class ChannelBackgroundPlatform implements BackgroundPlatform {
 class BackgroundPlayback {
   BackgroundPlayback({
     required this.dispatch,
-    BackgroundPlatform platform = const ChannelBackgroundPlatform(),
+    this.platform = const ChannelBackgroundPlatform(),
     this.hideDelay = const Duration(milliseconds: 1500),
     DateTime Function()? now,
-  })  : _platform = platform,
-        _now = now ?? DateTime.now {
-    _platform.listen(_onAction);
+  }) : _now = now ?? DateTime.now {
+    platform.listen(_onAction);
   }
 
   /// Envoie une commande sur le bus.
@@ -214,7 +213,8 @@ class BackgroundPlayback {
   /// échouerait écran verrouillé, Android refusant alors de la rétablir.
   final Duration hideDelay;
 
-  final BackgroundPlatform _platform;
+  /// La notification de la plateforme.
+  final BackgroundPlatform platform;
   final DateTime Function() _now;
 
   BackgroundLabels _labels = const BackgroundLabels();
@@ -262,7 +262,7 @@ class BackgroundPlayback {
   void _show(BackgroundSession session) {
     _shown = session;
     _shownAt = _now();
-    unawaited(_platform.show(session.toMap(_labels)));
+    unawaited(platform.show(session.toMap(_labels)));
   }
 
   void _scheduleHide() {
@@ -270,7 +270,7 @@ class BackgroundPlayback {
     _hideTimer = Timer(hideDelay, () {
       _hideTimer = null;
       _shown = null;
-      unawaited(_platform.hide());
+      unawaited(platform.hide());
     });
   }
 
@@ -295,7 +295,7 @@ class BackgroundPlayback {
     _hideTimer = null;
     if (_shown != null) {
       _shown = null;
-      unawaited(_platform.hide());
+      unawaited(platform.hide());
     }
   }
 }
