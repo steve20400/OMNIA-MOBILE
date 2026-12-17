@@ -63,7 +63,9 @@ jobs:
     name: Build Android APK
     needs: qualite
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    # Large : une compilation relancée après un refus de Maven attend jusqu'à
+    # trois minutes avant de recommencer (tool/ci/retry_network.sh).
+    timeout-minutes: 45
     # Publier une version demande le droit d'écriture sur le dépôt.
     permissions:
       contents: write
@@ -74,6 +76,24 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
+
+      # Les dépendances de Gradle gardées d'une exécution à l'autre. Le 24
+      # novembre, Maven Central a refusé deux fois de suite les
+      # téléchargements (« 429 Too Many Requests ») : aucun APK, et le
+      # téléphone n'a pas pu être testé. Avec ce cache, une compilation ne
+      # redemande presque plus rien au réseau. Une clé par exécution : même un
+      # cache incomplet, gardé après un échec, est complété la fois suivante
+      # au lieu de rester figé.
+      - name: Dépendances Gradle en cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-v1-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties', 'pubspec.yaml') }}-${{ github.run_id }}
+          restore-keys: |
+            gradle-v1-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties', 'pubspec.yaml') }}-
+            gradle-v1-
 
       - uses: subosito/flutter-action@v2
         with:
@@ -131,7 +151,7 @@ jobs:
       # publie sa cause en annotation, lisible sans ouvrir les journaux.
       - name: Build APK (production, par architecture)
         run: |
-          bash tool/ci/run.sh "Build APK (par architecture)" \
+          bash tool/ci/retry_network.sh "Build APK (par architecture)" \
           flutter build apk --release --split-per-abi \
             --build-name=0.1.${{ github.run_number }} \
             --build-number=${{ github.run_number }} \
@@ -143,7 +163,7 @@ jobs:
       # la mise à jour intégrée télécharge, faute de connaître l'architecture.
       - name: Build APK (production, universel)
         run: |
-          bash tool/ci/run.sh "Build APK (universel)" \
+          bash tool/ci/retry_network.sh "Build APK (universel)" \
           flutter build apk --release \
             --build-name=0.1.${{ github.run_number }} \
             --build-number=${{ github.run_number }} \
@@ -154,6 +174,18 @@ jobs:
 
       - name: Taille des APK produits
         run: ls -lh build/app/outputs/flutter-apk/*.apk
+
+      # Gardé même après un échec : ce qui a été téléchargé n'est plus à
+      # redemander.
+      - name: Garder les dépendances Gradle
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-v1-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties', 'pubspec.yaml') }}-${{ github.run_id }}
 
       # Version publiée d'abord : elle ne consomme pas le quota de stockage des
       # artefacts, contrairement à l'archivage ci-dessous, et ne périme pas.
