@@ -712,6 +712,9 @@ class PlaybackService implements PlaybackStateSink {
   /// C'est lui qui tient le moteur : la redirection de l'image le concerne,
   /// pas le service, qui ne fait que savoir quand elle doit avoir lieu.
   AvController? get _av {
+    // Pas de moteur démarré : il n'y a pas d'image à rediriger, et rien ne
+    // doit le créer pour si peu.
+    if (!router.isStarted(MediaType.video)) return null;
     final controller = router.controllerFor(MediaType.video);
     return controller is AvController ? controller : null;
   }

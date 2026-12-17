@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
+import '../core/controllers/media_router.dart';
 import '../core/models/app_preferences.dart';
+import '../core/models/media_type.dart';
 import '../core/providers.dart';
 import '../core/services/window_service.dart';
 import 'document_ui_controller.dart';
@@ -70,7 +72,11 @@ Future<bool> closeApplication(dynamic ref, [BuildContext? context]) async {
   }
 
   try {
-    await (ref.read(avControllerProvider) as dynamic).player.stop();
+    // Un moteur jamais démarré n'a rien à couper : le créer pour l'arrêter
+    // retarderait la fermeture.
+    if ((ref.read(mediaRouterProvider) as MediaRouter).isStarted(MediaType.video)) {
+      await (ref.read(avControllerProvider) as dynamic).player.stop();
+    }
   } catch (_) {}
   try {
     await (ref.read(playbackServiceProvider) as dynamic).stopImmediately();

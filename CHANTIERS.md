@@ -154,10 +154,17 @@ lecture technique des licences, à confirmer si l'enjeu commercial grandit.
 
 ### T.6 — Ne charger que ce qui sert
 
-- [ ] Un module qu'on n'utilise pas ne doit pas occuper la mémoire. Le
-      moteur vidéo du bureau ne démarre déjà qu'au premier son ou à la
-      première vidéo (S.2) ; reste à passer les autres modules en revue,
-      sur les deux applications
+- [x] Bureau : le moteur de lecture (mpv) ne démarre qu'au premier son ou
+      à la première vidéo (S.2)
+- [x] Mobile : il démarrait avec l'application, même pour l'accueil, un PDF
+      ou une photo. Il est maintenant créé, comme sur le bureau, à la
+      première ouverture d'un son ou d'une vidéo ; la fermeture ne le crée
+      plus pour l'arrêter. Et un fichier ouvert depuis un gestionnaire de
+      fichiers ne lance plus un second exemplaire d'OMNIA (T.3)
+- [x] Les autres modules — PDF, images, texte — ne réservent rien tant
+      qu'aucun fichier de leur type n'est ouvert : un document se charge à
+      l'ouverture et se libère à la fermeture
+- [ ] À mesurer sur le téléphone de Steve (mémoire au repos, avant et après)
 
 ---
 

@@ -12,6 +12,7 @@ import 'controllers/media_router.dart';
 import 'controllers/pdf_controller.dart';
 import 'controllers/text_controller.dart';
 import 'models/app_preferences.dart';
+import 'models/media_type.dart';
 import 'models/playback_state.dart';
 import 'models/playlist_state.dart';
 import 'services/audio_extraction_service.dart';
@@ -154,12 +155,21 @@ final imageControllerProvider = Provider<ImageController>((ref) {
 });
 
 final mediaRouterProvider = Provider<MediaRouter>(
-  (ref) => MediaRouter([
-    ref.watch(avControllerProvider),
-    ref.watch(textControllerProvider),
-    ref.watch(pdfControllerProvider),
-    ref.watch(imageControllerProvider),
-  ]),
+  (ref) => MediaRouter(
+    [
+      ref.watch(textControllerProvider),
+      ref.watch(pdfControllerProvider),
+      ref.watch(imageControllerProvider),
+    ],
+    // mpv ne démarre qu'au premier son ou à la première vidéo : l'accueil,
+    // un PDF ou une photo n'en portent pas le poids (CHANTIERS T.6).
+    lazy: [
+      LazyMediaController(
+        const {MediaType.video, MediaType.audio},
+        () => ref.read(avControllerProvider),
+      ),
+    ],
+  ),
 );
 
 final playlistServiceProvider = Provider<PlaylistService>((ref) {
@@ -169,7 +179,8 @@ final playlistServiceProvider = Provider<PlaylistService>((ref) {
     scanner: ref.watch(folderScannerProvider),
     history: ref.watch(historyStoreProvider),
     settings: ref.watch(settingsStoreProvider),
-    isPlayable: (path) => router.controllerForPath(path) != null,
+    // Savoir qu'une vidéo se lit ne doit pas démarrer le moteur.
+    isPlayable: (path) => router.canOpen(MediaRouter.typeForPath(path)),
   );
   ref.onDispose(service.dispose);
   return service;
