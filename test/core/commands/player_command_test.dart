@@ -54,6 +54,9 @@ void main() {
       RemoveFromPlaylist('/videos/ep3.mkv'),
       RescanFolder(),
       RevealInFolder('/videos/ep2.mkv'),
+      ExtractAudio('/videos/ep2.mkv'),
+      CancelAudioExtraction(),
+      DismissAudioExtraction(),
       // Phase 3
       ClearHistory(),
       // Phase 4

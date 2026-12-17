@@ -199,6 +199,14 @@ class _StageContextMenuState extends ConsumerState<StageContextMenu> {
             trailing: ref.shortcutOf(ShortcutAction.screenshot, l10n),
             onPressed: () => ref.dispatch(const TakeScreenshot()),
           ),
+          // Un nouveau fichier, à côté : la vidéo n'est pas touchée. Un flux
+          // du réseau n'a pas de « à côté ».
+          if (path != null && !path.startsWith('http://') && !path.startsWith('https://'))
+            OmniaMenuItem(
+              icon: Icons.music_note_rounded,
+              label: 'Extraire le son',
+              onPressed: () => ref.dispatch(ExtractAudio(path)),
+            ),
         ],
         if (hasMedia) ...[
           OmniaMenuItem(

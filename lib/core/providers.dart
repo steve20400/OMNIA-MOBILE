@@ -1,5 +1,6 @@
 import 'dart:io' show Platform;
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
@@ -13,6 +14,7 @@ import 'controllers/text_controller.dart';
 import 'models/app_preferences.dart';
 import 'models/playback_state.dart';
 import 'models/playlist_state.dart';
+import 'services/audio_extraction_service.dart';
 import 'services/audio_metadata_service.dart';
 import 'services/folder_scanner.dart';
 import 'services/history_store.dart';
@@ -182,10 +184,39 @@ final playbackServiceProvider = Provider<PlaybackService>((ref) {
     history: ref.watch(historyStoreProvider),
     settings: ref.watch(settingsStoreProvider),
     screenshots: ref.watch(screenshotServiceProvider),
+    audioExtraction: ref.watch(audioExtractionServiceProvider),
     system: ref.watch(systemIntegrationProvider),
   );
   ref.onDispose(service.dispose);
   return service;
+});
+
+/// Le service qui extrait le son des vidéos, piloté par les commandes.
+///
+/// Sous Android, une vidéo reçue par « Ouvrir avec » n'est souvent qu'une
+/// copie interne, que personne ne voit : son son va alors dans la Musique du
+/// téléphone, et le système en est prévenu pour qu'il apparaisse aussitôt.
+final audioExtractionServiceProvider = Provider<AudioExtractionService>((ref) {
+  final android = Platform.isAndroid;
+  final service = AudioExtractionService(
+    fallbackFolders: android ? const ['/storage/emulated/0/Music/OMNIA'] : const [],
+    isHiddenFolder: android ? (folder) => folder.startsWith('/data/') : null,
+    onCreated: android
+        ? (path) async {
+            await const MethodChannel('dev.omnia.mobile/intent')
+                .invokeMethod<bool>('scanFile', {'path': path});
+          }
+        : null,
+  );
+  ref.onDispose(service.dispose);
+  return service;
+});
+
+/// Où en est l'extraction du son, pour l'interface.
+final audioExtractionStatusProvider = StreamProvider<AudioExtractionStatus?>((ref) async* {
+  final service = ref.watch(audioExtractionServiceProvider);
+  yield service.current;
+  yield* service.changes;
 });
 
 final playbackStateProvider =

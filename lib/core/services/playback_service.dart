@@ -29,6 +29,7 @@ import '../utils/shared_siblings.dart';
 import 'history_store.dart';
 import 'mobile_window_service.dart';
 import 'playlist_service.dart';
+import 'audio_extraction_service.dart';
 import 'screenshot_service.dart';
 import 'settings_store.dart';
 import 'system_integration.dart';
@@ -48,6 +49,7 @@ class PlaybackService implements PlaybackStateSink {
     this.history,
     this.settings,
     this.screenshots,
+    this.audioExtraction,
     this.system = const NoopSystemIntegration(),
     this.recordingCheckDelay = const Duration(milliseconds: 150),
     PlaybackState initialState = const PlaybackState(),
@@ -133,6 +135,10 @@ class PlaybackService implements PlaybackStateSink {
 
   /// Enregistrement des captures d'écran. `null` désactive la capture.
   final ScreenshotService? screenshots;
+
+  /// Extraction du son des vidéos ; `null` dans les tests qui n'en ont pas
+  /// besoin.
+  final AudioExtractionService? audioExtraction;
 
   /// Géométrie, agrandissement et premier plan à rendre en quittant le
   /// mini-lecteur.
@@ -600,6 +606,15 @@ class PlaybackService implements PlaybackStateSink {
         await settings?.setScreenshotFolder(path);
       case SetRecordingFolder(:final path):
         await settings?.setRecordingFolder(path);
+      case ExtractAudio(:final path):
+        // Long sur un gros fichier : l'extraction ne retient pas la file des
+        // commandes, la lecture continue pendant ce temps.
+        final service = audioExtraction;
+        if (service != null) unawaited(service.start(path));
+      case CancelAudioExtraction():
+        audioExtraction?.cancel();
+      case DismissAudioExtraction():
+        audioExtraction?.dismiss();
       case TakeScreenshot():
 
         await _takeScreenshot();

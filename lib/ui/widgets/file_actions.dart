@@ -11,7 +11,7 @@ import '../../core/providers.dart';
 import '../home_navigation.dart';
 import '../theme/omnia_theme.dart';
 
-enum _FileAction { open, folder, details }
+enum _FileAction { open, folder, extractAudio, details }
 
 /// Taille lisible, à la française : « 1,4 Go », « 820 Ko ».
 String formatFileSize(int bytes) {
@@ -102,6 +102,8 @@ class FileActionsButton extends ConsumerWidget {
             ref.dispatch(OpenFile(path));
           case _FileAction.folder:
             revealFolder(ref, p.dirname(path));
+          case _FileAction.extractAudio:
+            ref.dispatch(ExtractAudio(path));
           case _FileAction.details:
             showFileDetails(
               context,
@@ -121,6 +123,13 @@ class FileActionsButton extends ConsumerWidget {
           "Ouvrir l'emplacement",
           active: enabled,
         ),
+        if (MediaRouter.typeForPath(path) == MediaType.video)
+          item(
+            _FileAction.extractAudio,
+            Icons.music_note_rounded,
+            'Extraire le son',
+            active: enabled,
+          ),
         item(_FileAction.details, Icons.info_outline_rounded, 'Détails'),
       ],
     );

@@ -52,9 +52,10 @@ plusieurs lots ; certaines reprennent des points déjà traités — celles du
 
 ### T.1 — Les deux compilations doivent passer
 
-- [x] Bureau : vert (`9f80c06`, Windows et Linux)
-- [ ] Mobile : APK bloqué par Maven Central (S.1). Cache Gradle et
-      relances en place ; à cocher quand l'APK sera publié
+- [x] Bureau : vert, version **v0.1.250** publiée (Windows et Linux)
+- [x] Mobile : vert, version **v0.1.180** publiée — la première depuis le
+      24 novembre. Le cache Gradle a suffi ; la publication, qui avait
+      échoué une fois sans rien dire, se retente désormais et dit sa cause
 
 ### T.2 — Envoyer un fichier : la barre reste à 0 %
 
@@ -87,14 +88,69 @@ d'abord depuis OMNIA, la même vidéo revenait bien.
 
 ### T.4 — Licence de libmpv : vérifier, sans rien changer
 
-- [ ] Vérifier que l'usage fait de libmpv (et de FFmpeg, qu'elle embarque)
-      respecte ses licences, sur chaque système
+Vérifié le 17 décembre dans les sources des bibliothèques réellement
+embarquées. Rien n'a été modifié. Je ne suis pas juriste : c'est une
+lecture technique des licences, à confirmer si l'enjeu commercial grandit.
+
+- [x] **Android : LGPL.** OMNIA embarque la variante « default » de
+      `media-kit/libmpv-android-video-build` v1.1.7, construite avec
+      `-Dgpl=false` (mpv) et `--disable-gpl --disable-nonfree
+      --enable-version3` (FFmpeg) : mpv en LGPL 2.1 ou plus, FFmpeg en
+      LGPL 3. Une application fermée peut l'utiliser, sous conditions (voir
+      plus bas)
+- [x] **Windows : GPL — non conforme en l'état.** OMNIA embarque
+      `mpv-dev-x86_64-20230924-git-652a1dd.7z` (media_kit_libs_windows_video
+      1.0.11). Ce build date d'avant le 27 février 2024, jour où media_kit
+      a remplacé `--enable-gpl` par `--disable-gpl` et ajouté `-Dgpl=false`
+      (commit `b13bb9c7`) : il est donc sous GPL. Et media_kit n'a publié
+      aucun build Windows plus récent. Distribuer une bibliothèque GPL avec
+      une application « Tous droits réservés » est ce que la GPL interdit
+- [x] **Linux : zone grise.** L'archive ne contient pas libmpv : le script
+      d'installation prend celle de la distribution, construite en GPL
+      (Ubuntu, Debian). OMNIA ne la distribue pas, mais pour la FSF, un
+      programme lié à une bibliothèque GPL forme avec elle une œuvre
+      dérivée, même livrée à part
+- [x] **Le fichier LICENSE d'OMNIA interdit la décompilation.** La LGPL
+      (2.1 § 6, 3 § 4) exige que les conditions d'une application liée à
+      une bibliothèque LGPL autorisent sa modification et l'ingénierie
+      inverse nécessaire pour la déboguer. La clause est à assortir d'une
+      exception pour les bibliothèques LGPL — même sous Android
+- [x] **Aucune mention des bibliothèques tierces** n'accompagne les
+      applications : ni texte des licences LGPL/GPL, ni avis « utilise mpv
+      et FFmpeg », ni lien vers leurs sources. La LGPL le demande
+- [ ] **Décisions de Steve**, rien n'est changé sans elles :
+      1. Windows : passer à une libmpv LGPL (en la construisant nous-mêmes
+         dans la CI avec la configuration actuelle de media_kit, ou en
+         prenant un build « lgpl » publié), ou publier OMNIA sous GPL — les
+         dépôts sont déjà publics —, ou assumer le risque
+      2. LICENSE : ajouter l'exception pour les bibliothèques LGPL
+      3. Ajouter un écran « Licences » (Paramètres → À propos) avec les
+         textes, et l'adresse des sources de mpv et FFmpeg utilisées
 
 ### T.5 — Extraire le son d'une vidéo
 
-- [ ] Créer un fichier audio à partir d'une vidéo, sans jamais toucher la
-      vidéo d'origine : un nouveau fichier, à côté
-- [ ] Lire une vidéo en son seul
+- [x] **Extraire le son** : clic droit sur une vidéo → « Extraire le son »
+      (bureau et mobile), ou menu ⋮ d'une vidéo de l'accueil (mobile). Un
+      nouveau fichier est créé à côté : « nom (son).m4a » pour un MP4 ou un
+      MOV, « nom (son).mka » pour un MKV ou un WebM — jamais par-dessus un
+      fichier existant. La vidéo n'est ouverte qu'en lecture : elle reste
+      intacte. Un bandeau suit l'avancement, permet d'annuler, puis
+      d'écouter le son ou d'ouvrir son dossier
+- [x] Le son est **recopié tel quel**, sans réencodage : même qualité, et
+      l'extraction va à la vitesse du disque. Écrit en Dart, sans FFmpeg ni
+      libmpv : rien à ajouter côté licence, et ça marche aussi sous Windows
+- [x] Sous Android, une vidéo reçue par « Ouvrir avec » n'est qu'une copie
+      interne invisible : son son va dans Musique/OMNIA, et le système en
+      est prévenu pour qu'il apparaisse tout de suite
+- [x] Vérifié par la CI sur des fichiers fabriqués octet par octet, et sur
+      de vraies vidéos créées par FFmpeg puis relues par ffprobe (MP4 table
+      en tête et en fin, MOV en PCM, MKV en FLAC, WebM en Opus) : rien que
+      le son, autant de paquets qu'à l'origine
+- [ ] Pas encore : AVI, FLV, WMV, MPEG-TS et les MP4 fragmentés — OMNIA le
+      dit en nommant le format
+- [ ] « Lire une vidéo en son seul » : à préciser avec Steve — est-ce
+      l'extraction ci-dessus, ou aussi un mode d'écoute sans l'image ?
+- [ ] À confirmer au test
 
 ### T.6 — Ne charger que ce qui sert
 
@@ -123,8 +179,8 @@ la construction de l'APK.
       pour rien : Maven Central refusait les téléchargements de Gradle
       (« 429 Too Many Requests »). Les dépendances de Gradle sont désormais
       gardées en cache d'une exécution à l'autre, et une compilation qui
-      échoue pour une raison de réseau est relancée deux fois. À cocher
-      quand la CI aura publié un APK
+      échoue pour une raison de réseau est relancée deux fois. APK
+      publié le 17 décembre : v0.1.180
 
 ### S.2 — Ubuntu : la machine plante toujours
 
@@ -977,9 +1033,13 @@ Audit du 4 novembre. Les failles faibles et moyennes sont corrigées
       utilisateurs actuels) ou garder celle-ci en sachant qu'elle est
       publique. La clé est dans l'historique git : la retirer du HEAD ne
       suffit pas.
-- [ ] **Tout appareil du réseau local est admis sans jeton** sur `/api/ws`
-- [ ] **Lecture de n'importe quel fichier** via `/api/stream?path=`
-- [ ] **`openRemoteStream` ouvre n'importe quelle URL** dictée par le client
+- [x] **Tout appareil du réseau local est admis sans jeton** sur `/api/ws`
+      — corrigé le 23 novembre (S.6) : jeton du QR code ou secret à six
+      chiffres
+- [x] **Lecture de n'importe quel fichier** via `/api/stream?path=` —
+      corrigé (S.6) : seuls les fichiers projetés sont servis
+- [x] **`openRemoteStream` ouvre n'importe quelle URL** dictée par le client
+      — corrigé (S.6) : `http` et `https` seulement
 
 ### 7.2 — Élevées
 
@@ -1005,5 +1065,10 @@ que la GPL interdit. Android et Linux ne posent pas ce problème.
 
 **Décision attendue** : basculer le build Windows sur la variante LGPL et
 respecter ses obligations, publier OMNIA sous GPL, ou assumer.
+
+Revérifié le 17 décembre (T.4) : confirmé pour Windows, avec la date du
+changement chez media_kit. Android est bien en LGPL ; Linux est une zone
+grise ; et le LICENSE d'OMNIA, qui interdit la décompilation, contredit la
+LGPL même sous Android.
 
 ---

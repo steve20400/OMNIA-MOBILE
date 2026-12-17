@@ -95,6 +95,9 @@ sealed class PlayerCommand {
       'removeFromPlaylist' => RemoveFromPlaylist(_string(json, 'path')),
       'rescanFolder' => const RescanFolder(),
       'revealInFolder' => RevealInFolder(_string(json, 'path')),
+      'extractAudio' => ExtractAudio(_string(json, 'path')),
+      'cancelAudioExtraction' => const CancelAudioExtraction(),
+      'dismissAudioExtraction' => const DismissAudioExtraction(),
       'clearHistory' => const ClearHistory(),
       'clearRecentFiles' => const ClearRecentFiles(),
       'clearResumePositions' => const ClearResumePositions(),
@@ -552,6 +555,31 @@ final class RevealInFolder extends PlayerCommand {
   String get type => 'revealInFolder';
   @override
   Map<String, Object?> get arguments => {'path': path};
+}
+
+/// Extrait le son de la vidéo [path] dans un nouveau fichier, à côté d'elle.
+/// La vidéo n'est jamais modifiée.
+final class ExtractAudio extends PlayerCommand {
+  const ExtractAudio(this.path);
+  final String path;
+  @override
+  String get type => 'extractAudio';
+  @override
+  Map<String, Object?> get arguments => {'path': path};
+}
+
+/// Arrête l'extraction du son en cours ; rien n'en reste sur le disque.
+final class CancelAudioExtraction extends PlayerCommand {
+  const CancelAudioExtraction();
+  @override
+  String get type => 'cancelAudioExtraction';
+}
+
+/// Retire le bandeau d'une extraction terminée.
+final class DismissAudioExtraction extends PlayerCommand {
+  const DismissAudioExtraction();
+  @override
+  String get type => 'dismissAudioExtraction';
 }
 
 /// Efface l'historique : fichiers récents et positions mémorisées.

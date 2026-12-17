@@ -13,6 +13,7 @@ import 'l10n/app_localizations.dart';
 import 'ui/app_close.dart';
 import 'ui/screens/splash_screen.dart';
 import 'ui/theme/omnia_theme.dart';
+import 'ui/widgets/audio_extraction_banner.dart';
 import 'ui/widgets/connect_transfer_widgets.dart';
 
 Future<void> main(List<String> args) async {
@@ -95,6 +96,14 @@ class _OmniaMobileAppState extends ConsumerState<OmniaMobileApp> {
       navigatorKey: rootNavigatorKey,
       title: 'OMNIA',
       debugShowCheckedModeBanner: false,
+      // L'extraction du son se suit de partout : son bandeau est posé
+      // au-dessus des écrans, et non dans l'un d'eux.
+      builder: (context, child) => Stack(
+        children: [
+          ?child,
+          const AudioExtractionBanner(),
+        ],
+      ),
       theme: buildOmniaTheme(Brightness.dark),
       darkTheme: buildOmniaTheme(Brightness.dark),
       themeMode: ThemeMode.dark,
