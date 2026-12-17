@@ -415,6 +415,58 @@ void main() {
       expect(_names(target), ['vidéo.mp4'], reason: 'aucun « .part » ne reste');
     });
 
+    test('un téléphone qui ne pousse pas (version d’avant le 23 novembre) : le PC va chercher le fichier',
+        () async {
+      // Symptôme du 17 décembre : la barre restait à 0 %. Le PC attendait
+      // le dépôt ; l'ancien téléphone attendait que le PC vienne chercher.
+      final source = _scratch();
+      final target = _scratch();
+      final bytes = List<int>.generate(50000, (i) => i % 251);
+      final file = File(p.join(source.path, 'ancien.mp4'))..writeAsBytesSync(bytes);
+
+      final arrival = pc.incomingTransfers.first;
+      await mobile.offerFile(file.path, from: 'OMNIA Mobile');
+      final incoming = await arrival.timeout(const Duration(seconds: 5));
+      expect(incoming.pushed, isTrue);
+
+      // Aucune réponse n'est envoyée au téléphone : il ne poussera jamais,
+      // comme une version qui ne sait pas le faire.
+      final ticket = pc.uploads.expect(incoming, target.path);
+      var abandoned = false;
+      final received = await awaitPushOrPull(
+        pushed: ticket.file,
+        pushStarted: ticket.started,
+        abandonPush: () {
+          abandoned = true;
+          pc.uploads.cancel(incoming.offer.id);
+        },
+        pull: () => receiveTransfer(incoming, target.path),
+        fallbackAfter: const Duration(milliseconds: 300),
+      ).timeout(const Duration(seconds: 10));
+
+      expect(abandoned, isTrue);
+      expect(received.readAsBytesSync(), bytes);
+      expect(_names(target), ['ancien.mp4'], reason: 'aucun « .part » ne reste');
+    });
+
+    test('un dépôt commencé à temps n’est pas doublé d’un téléchargement', () async {
+      final file = File(p.join(_scratch().path, 'x.bin'))..writeAsBytesSync(const [1]);
+      var pulled = false;
+      final received = await awaitPushOrPull(
+        // Le dépôt a commencé tout de suite, et finit après le délai.
+        pushed: Future<File>.delayed(const Duration(milliseconds: 400), () => file),
+        pushStarted: Future<void>.value(),
+        abandonPush: () => fail('le dépôt ne doit pas être abandonné'),
+        pull: () async {
+          pulled = true;
+          return file;
+        },
+        fallbackAfter: const Duration(milliseconds: 100),
+      );
+      expect(received.path, file.path);
+      expect(pulled, isFalse);
+    });
+
     test('sans appareil relié, rien n’est proposé', () async {
       final seul = OmniaConnectService(port: 0);
       addTearDown(() async {

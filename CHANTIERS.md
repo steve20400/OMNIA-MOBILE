@@ -43,6 +43,68 @@ Seule la seconde vaut « réglé » : je ne peux pas lancer l'application ici.
 
 ---
 
+## T. Retours du 17 décembre
+
+Steve a testé le dernier bureau avec un mobile plus ancien : les APK du 24
+novembre n'avaient pas été construits (S.1). Les remarques arrivent en
+plusieurs lots ; certaines reprennent des points déjà traités — celles du
+24 novembre sont en S.8 à S.10.
+
+### T.1 — Les deux compilations doivent passer
+
+- [x] Bureau : vert (`9f80c06`, Windows et Linux)
+- [ ] Mobile : APK bloqué par Maven Central (S.1). Cache Gradle et
+      relances en place ; à cocher quand l'APK sera publié
+
+### T.2 — Envoyer un fichier : la barre reste à 0 %
+
+Relier les appareils et la télécommande marchaient parfaitement ; seul
+l'envoi de fichiers restait à 0 %.
+
+- [x] Cause la plus probable : un téléphone d'avant le 23 novembre ne sait
+      pas « pousser » un fichier vers le PC. Le PC à jour attendait le
+      fichier ; l'ancien téléphone attendait que le PC vienne le chercher.
+      Désormais, sans nouvelles de l'expéditeur au bout de 15 secondes,
+      celui qui reçoit va lui-même chercher le fichier : les deux versions
+      se comprennent
+- [ ] À confirmer au test, avec les deux applications à jour
+
+### T.3 — Mobile : le mini-lecteur ne revient pas en grand
+
+Ouvrir une vidéo depuis le gestionnaire de fichiers (« Ouvrir avec »),
+passer en mini-lecteur, puis revenir en grand : l'application revenait à
+son accueil, et le mini-lecteur continuait de jouer par-dessus. Ouverte
+d'abord depuis OMNIA, la même vidéo revenait bien.
+
+- [x] Cause : Android logeait l'OMNIA lancé par le gestionnaire de fichiers
+      dans la tâche de ce gestionnaire — un second exemplaire, avec son
+      propre moteur de lecture. L'agrandissement ramenait l'autre, resté à
+      l'accueil. OMNIA n'existe plus qu'en un exemplaire (« singleTask ») :
+      un fichier ouvert de l'extérieur arrive dans celui qui tourne déjà,
+      et c'est lui qui revient en grand. Un moteur de lecture en moins en
+      mémoire, au passage
+- [ ] À confirmer au test
+
+### T.4 — Licence de libmpv : vérifier, sans rien changer
+
+- [ ] Vérifier que l'usage fait de libmpv (et de FFmpeg, qu'elle embarque)
+      respecte ses licences, sur chaque système
+
+### T.5 — Extraire le son d'une vidéo
+
+- [ ] Créer un fichier audio à partir d'une vidéo, sans jamais toucher la
+      vidéo d'origine : un nouveau fichier, à côté
+- [ ] Lire une vidéo en son seul
+
+### T.6 — Ne charger que ce qui sert
+
+- [ ] Un module qu'on n'utilise pas ne doit pas occuper la mémoire. Le
+      moteur vidéo du bureau ne démarre déjà qu'au premier son ou à la
+      première vidéo (S.2) ; reste à passer les autres modules en revue,
+      sur les deux applications
+
+---
+
 ## S. Retours du 23 novembre — avant la mise en ligne
 
 Steve a testé le bureau ; le mobile n'a pas pu l'être, l'APK n'ayant pas été

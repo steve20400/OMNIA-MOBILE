@@ -1865,6 +1865,13 @@ class MainActivity: FlutterActivity() {
                 // Flutter n'etait pas encore prete : la video n'avait plus
                 // nulle part ou se dessiner, et la lecture semblait avoir
                 // plante.
+                //
+                // L'activite est en « singleTask » (manifeste) : il n'en
+                // existe qu'un exemplaire, celui qui joue, et c'est bien lui
+                // que cette demande ramene. En « singleTop », un fichier
+                // ouvert depuis un gestionnaire de fichiers vivait dans un
+                // second exemplaire, et c'est l'autre — reste a l'accueil —
+                // qui revenait.
                 startActivity(
                     Intent(this@MainActivity, MainActivity::class.java).addFlags(
                         Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or

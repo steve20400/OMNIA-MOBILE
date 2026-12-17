@@ -379,6 +379,9 @@ class _Expected {
   final void Function(int received, int total)? onProgress;
   final bool Function()? cancelled;
   final Completer<File> done = Completer<File>();
+
+  /// Achevé quand l'expéditeur s'est présenté avec le bon jeton.
+  final Completer<void> started = Completer<void>();
   Timer? waiting;
 }
 
@@ -396,8 +399,9 @@ class IncomingUploads {
   final Random _random = Random.secure();
 
   /// Attend [incoming] dans [folder] : rend le jeton à donner à
-  /// l'expéditeur, et le fichier une fois reçu.
-  ({String token, Future<File> file}) expect(
+  /// l'expéditeur, le fichier une fois reçu, et le moment où l'expéditeur a
+  /// commencé à pousser.
+  ({String token, Future<File> file, Future<void> started}) expect(
     IncomingTransfer incoming,
     String folder, {
     void Function(int received, int total)? onProgress,
@@ -425,7 +429,7 @@ class IncomingUploads {
       }
     });
     _expected[id] = expected;
-    return (token: token, file: expected.done.future);
+    return (token: token, file: expected.done.future, started: expected.started.future);
   }
 
   /// Sert `PUT /api/transfer/upload?id=…&token=…`.
@@ -448,6 +452,7 @@ class IncomingUploads {
     // Un seul dépôt par fichier accepté.
     _expected.remove(expected.incoming.offer.id);
     expected.waiting?.cancel();
+    if (!expected.started.isCompleted) expected.started.complete();
     final total = expected.incoming.offer.size;
     if (request.contentLength >= 0 && request.contentLength != total) {
       response.statusCode = HttpStatus.requestEntityTooLarge;
@@ -489,6 +494,46 @@ class IncomingUploads {
       expected.done.completeError(const TransferException('Réception annulée.'));
     }
   }
+}
+
+/// Délai laissé à l'expéditeur pour commencer à pousser, avant d'aller
+/// chercher le fichier chez lui ([awaitPushOrPull]).
+const Duration pushFallbackDelay = Duration(seconds: 15);
+
+/// Attend le fichier que l'expéditeur doit pousser ici ([pushed]) ; s'il
+/// n'a pas commencé ([pushStarted]) au bout de [fallbackAfter], renonce au
+/// dépôt ([abandonPush]) et va chercher le fichier chez lui ([pull]).
+///
+/// Une version d'OMNIA antérieure au 23 novembre ne sait pas pousser : elle
+/// attend qu'on vienne chercher son fichier. Les deux appareils
+/// s'attendaient alors l'un l'autre, et la barre restait à 0 % (retour du
+/// 17 décembre). Aller le chercher reste possible : l'expéditeur sert
+/// toujours sa proposition.
+Future<File> awaitPushOrPull({
+  required Future<File> pushed,
+  required Future<void> pushStarted,
+  required void Function() abandonPush,
+  required Future<File> Function() pull,
+  Duration fallbackAfter = pushFallbackDelay,
+}) async {
+  final deadline = Completer<void>();
+  final timer = Timer(fallbackAfter, deadline.complete);
+  final bool tooLate;
+  try {
+    tooLate = await Future.any<bool>([
+      // Arrivé, refusé ou annulé : c'est le dépôt qui répond.
+      pushed.then((_) => false, onError: (Object _) => false),
+      pushStarted.then((_) => false),
+      deadline.future.then((_) => true),
+    ]);
+  } finally {
+    timer.cancel();
+  }
+  if (!tooLate) return pushed;
+  // L'erreur du dépôt abandonné est attendue : personne ne l'écoute plus.
+  pushed.ignore();
+  abandonPush();
+  return pull();
 }
 
 /// Un transfert qui n'a pas abouti, et pourquoi, dit pour l'utilisateur.

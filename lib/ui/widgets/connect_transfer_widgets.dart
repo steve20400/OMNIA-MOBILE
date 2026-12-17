@@ -348,7 +348,19 @@ class _IncomingTransferDialogState extends ConsumerState<IncomingTransferDialog>
             uploadToken: ticket.token,
           ),
         );
-        file = await ticket.file;
+        // Un expéditeur d'avant le 23 novembre ne pousse pas : il attend qu'on
+        // vienne chercher le fichier. Sans nouvelles de lui, on y va.
+        file = await awaitPushOrPull(
+          pushed: ticket.file,
+          pushStarted: ticket.started,
+          abandonPush: () => _service.uploads.cancel(_offer.id),
+          pull: () => receiveTransfer(
+            widget.incoming,
+            folder,
+            onProgress: _onProgress,
+            cancelled: () => _cancelRequested,
+          ),
+        );
         _pendingUpload = null;
       } else {
         _reply(TransferReplyKind.accepted);

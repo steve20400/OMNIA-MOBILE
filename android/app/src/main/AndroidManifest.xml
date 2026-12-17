@@ -51,10 +51,18 @@
             android:exported="false"
             android:foregroundServiceType="mediaProjection" />
 
+        <!-- singleTask : un seul exemplaire d'OMNIA. En « singleTop », un
+             fichier ouvert depuis un gestionnaire de fichiers lançait un
+             second exemplaire dans la tâche de ce gestionnaire : deux
+             moteurs de lecture en mémoire, et l'agrandissement du
+             mini-lecteur ramenait l'autre exemplaire, resté à l'accueil,
+             pendant que la fenêtre flottante continuait de jouer par-dessus
+             (retour du 17 décembre). Un nouveau fichier arrive désormais
+             par onNewIntent dans l'exemplaire existant. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTop"
+            android:launchMode="singleTask"
             android:theme="@style/LaunchTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
