@@ -52,9 +52,10 @@ plusieurs lots ; certaines reprennent des points déjà traités — celles du
 
 ### T.1 — Les deux compilations doivent passer
 
-- [x] Bureau : vert, version **v0.1.250** publiée (Windows et Linux)
-- [x] Mobile : vert, version **v0.1.180** publiée — la première depuis le
-      24 novembre. Le cache Gradle a suffi ; la publication, qui avait
+- [x] Bureau : vert, dernière version publiée **v0.1.252** (Windows et
+      Linux)
+- [x] Mobile : vert, dernière version publiée **v0.1.182** — la v0.1.180
+      était la première depuis le 24 novembre. Le cache Gradle a suffi ; la publication, qui avait
       échoué une fois sans rien dire, se retente désormais et dit sa cause
 
 ### T.2 — Envoyer un fichier : la barre reste à 0 %
@@ -126,6 +127,11 @@ lecture technique des licences, à confirmer si l'enjeu commercial grandit.
       2. LICENSE : ajouter l'exception pour les bibliothèques LGPL
       3. Ajouter un écran « Licences » (Paramètres → À propos) avec les
          textes, et l'adresse des sources de mpv et FFmpeg utilisées
+- [ ] Ma recommandation, donnée le 17 décembre à la demande de Steve :
+      **passer Windows à une libmpv LGPL**, avec l'exception dans LICENSE
+      et l'écran « Licences ». OMNIA reste « Tous droits réservés », et
+      Windows se met dans la situation déjà conforme d'Android. En attente
+      de son accord
 
 ### T.5 — Extraire le son d'une vidéo
 
@@ -148,9 +154,34 @@ lecture technique des licences, à confirmer si l'enjeu commercial grandit.
       le son, autant de paquets qu'à l'origine
 - [ ] Pas encore : AVI, FLV, WMV, MPEG-TS et les MP4 fragmentés — OMNIA le
       dit en nommant le format
-- [ ] « Lire une vidéo en son seul » : à préciser avec Steve — est-ce
-      l'extraction ci-dessus, ou aussi un mode d'écoute sans l'image ?
 - [ ] À confirmer au test
+
+Précision de Steve : « lire une vidéo uniquement en audio » n'est pas
+l'extraction, mais un mode d'écoute — couper l'image, par exemple pour
+mettre le téléphone en veille, puis la retrouver.
+
+- [x] **Écouter sans l'image** : sur le téléphone, le bouton casque en haut
+      de la lecture, ou ⋮ → « Écouter sans l'image » ; sur le bureau, le
+      bouton casque de la barre et le clic droit. La piste vidéo n'est plus
+      décodée du tout — c'est ce qui épargne la batterie —, le son continue
+      sans coupure, la scène montre la vue d'un son. Le même bouton rallume
+      l'image, là où en est le son. Le mode suit la liste de lecture et
+      s'arrête à la fermeture du lecteur
+- [x] **Téléphone verrouillé** : une vidéo avec son image se met en pause
+      quand l'écran s'éteint ; sans l'image, elle continue. Une notification
+      de lecture le permet — sans elle, Android gèle l'application peu après
+      le verrouillage. Elle sert aussi aux sons, et porte lecture/pause,
+      précédent, suivant et fermer, sur l'écran verrouillé comme pour un
+      casque. Ses touches passent par le bus de commandes
+- [x] Vérifié par la CI Linux sur le vrai moteur : une vraie vidéo, l'image
+      coupée, le son qui avance, l'image qui revient au même endroit, la
+      vidéo suivante elle aussi sans l'image, et la fermeture qui la rend
+- [ ] À confirmer au test : écran verrouillé, plusieurs minutes, puis
+      retour à l'image
+- [ ] Limite connue : certains téléphones (Xiaomi, Huawei, Samsung en
+      économie d'énergie forte) arrêtent quand même les applications en
+      arrière-plan. Si le son s'arrête chez Steve, il faudra autoriser OMNIA
+      dans les réglages de batterie du téléphone
 
 ### T.6 — Ne charger que ce qui sert
 
@@ -165,6 +196,31 @@ lecture technique des licences, à confirmer si l'enjeu commercial grandit.
       qu'aucun fichier de leur type n'est ouvert : un document se charge à
       l'ouverture et se libère à la fermeture
 - [ ] À mesurer sur le téléphone de Steve (mémoire au repos, avant et après)
+
+### T.7 — Mobile : le réglage du thème est branché (S.8)
+
+Décision de Steve : le brancher.
+
+- [x] Sombre, Clair, **Mixte** et Système, comme sur le bureau. En Mixte,
+      l'interface est claire et l'espace du média — vidéo, image, PDF,
+      son — noir
+- [x] Sur le téléphone, les commandes flottent sur l'image, posées sur des
+      voiles noirs : elles restent sombres dans tous les thèmes, sans quoi
+      leurs textes seraient foncés sur le voile. Les feuilles d'options et
+      la liste de lecture suivent le thème
+- [x] Barre d'état : icônes foncées sur fond clair, claires sur la lecture
+- [ ] À confirmer au test, écran par écran
+
+### T.8 — Mobile : l'écran s'éteignait en pleine vidéo
+
+Trouvé en préparant T.5 : rien ne gardait l'écran du téléphone allumé
+pendant une vidéo — la règle existait, mais n'était branchée que sur le
+bureau.
+
+- [x] L'écran reste allumé tant qu'une vidéo joue avec son image, et
+      seulement là. En pause, sur un son ou une vidéo écoutée sans l'image,
+      il peut s'éteindre
+- [ ] À confirmer au test
 
 ---
 
@@ -360,11 +416,8 @@ entre les pages d'un PDF.
       L'interface reste claire (barre de titre, panneau, commandes), et
       l'espace du média — vidéo, image, PDF, son — est noir, mini-lecteur
       compris. Le thème clair, lui, ne change pas
-- [ ] **Mobile : le réglage du thème ne fait rien** — l'application est
-      toujours sombre, quel que soit le choix. Le brancher demande de
-      revoir une trentaine de couleurs fixées en dur et la barre d'état,
-      réglée pour un fond sombre. Décision de Steve : le brancher (Clair et
-      Mixte), ou retirer le réglage du mobile ?
+- [x] **Mobile : le réglage du thème est branché** (décision de Steve, 17
+      décembre) — voir T.7
 
 ### S.9 — Windows : la fenêtre ne se redimensionne pas par le haut
 

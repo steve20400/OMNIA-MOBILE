@@ -380,7 +380,7 @@ class ToolPanelHost extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final panel = ref.watch(toolPanelProvider);
-    final hasVideo = ref.watch(playbackStateProvider.select((s) => s.hasVideo));
+    final hasVideo = ref.watch(playbackStateProvider.select((s) => s.showsVideo));
     final isAv = ref.watch(playbackStateProvider.select((s) => s.mediaType.isAv));
 
     final Widget? child = switch (panel) {

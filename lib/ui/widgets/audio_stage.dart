@@ -20,9 +20,13 @@ import '../theme/omnia_theme.dart';
 /// textes la place qu'il leur faut ; trop petite, elle s'efface. La vue ne
 /// défile qu'en dernier recours, quand même les textes seuls ne tiennent pas.
 class AudioStage extends ConsumerWidget {
-  const AudioStage({super.key, required this.file});
+  const AudioStage({super.key, required this.file, this.videoWithoutPicture = false});
 
   final MediaFile file;
+
+  /// Une vidéo écoutée sans l'image : la ligne sous le titre le dit, au lieu
+  /// d'un « artiste inconnu » qui n'aurait pas de sens.
+  final bool videoWithoutPicture;
 
   /// Pochette la plus grande.
   static const double maxCoverSide = 420;
@@ -79,7 +83,9 @@ class AudioStage extends ConsumerWidget {
     final title = tags?.title ?? file.baseName;
     final artist = tags?.artist;
     final album = tags?.album;
-    final subtitle = [artist ?? l10n.unknownArtist, ?album].join('  ·  ');
+    final subtitle = videoWithoutPicture
+        ? l10n.audioOnlyNote
+        : [artist ?? l10n.unknownArtist, ?album].join('  ·  ');
 
     return Stack(
       fit: StackFit.expand,

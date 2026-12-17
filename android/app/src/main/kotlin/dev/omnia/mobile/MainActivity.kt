@@ -34,6 +34,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -45,6 +46,7 @@ class MainActivity: FlutterActivity() {
     private val INTENT_CHANNEL = "dev.omnia.mobile/intent"
     private val PERMISSION_CHANNEL = "dev.omnia.mobile/permissions"
     private val UPDATE_CHANNEL = "dev.omnia.mobile/update"
+    private val PLAYBACK_CHANNEL = "dev.omnia.mobile/playback"
 
     private var intentMethodChannel: MethodChannel? = null
 
@@ -133,6 +135,11 @@ class MainActivity: FlutterActivity() {
         // fermeture.
         floatingHandler.removeCallbacks(republishFloating)
         floatingWindow.hide()
+        // Même raison pour la notification de lecture : son service garde le
+        // processus en vie, et ses touches n'auraient plus personne à qui
+        // parler.
+        BackgroundPlaybackService.onAction = null
+        BackgroundPlaybackService.hide()
         super.onDestroy()
     }
 
@@ -1268,6 +1275,25 @@ class MainActivity: FlutterActivity() {
         }
     }
 
+    // La session de lecture telle que Flutter l'envoie, textes traduits
+    // compris : Android ne parle pas la langue choisie dans OMNIA.
+    private fun playbackSession(call: MethodCall): BackgroundPlaybackService.Session =
+        BackgroundPlaybackService.Session(
+            title = call.argument<String>("title") ?: "OMNIA",
+            text = call.argument<String>("text") ?: "",
+            playing = call.argument<Boolean>("playing") ?: false,
+            positionMs = (call.argument<Number>("positionMs") ?: 0).toLong(),
+            durationMs = (call.argument<Number>("durationMs") ?: 0).toLong(),
+            speed = (call.argument<Number>("speed") ?: 1.0).toFloat(),
+            canSkip = call.argument<Boolean>("canSkip") ?: false,
+            channelName = call.argument<String>("channel") ?: "OMNIA",
+            playLabel = call.argument<String>("play") ?: "Play",
+            pauseLabel = call.argument<String>("pause") ?: "Pause",
+            previousLabel = call.argument<String>("previous") ?: "Previous",
+            nextLabel = call.argument<String>("next") ?: "Next",
+            closeLabel = call.argument<String>("close") ?: "Close"
+        )
+
     private fun closeDescriptor(fd: Int): Boolean {
         val pfd = synchronized(openDescriptors) { openDescriptors.remove(fd) } ?: return false
         return try {
@@ -1353,6 +1379,29 @@ class MainActivity: FlutterActivity() {
                 "hideFloating" -> {
                     floatingWid = 0L
                     floatingWindow.hide()
+                    result.success(true)
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        // Lecture écran verrouillé : la notification, l'écran verrouillé et
+        // les touches d'un casque. Flutter dit quoi montrer ; les touches lui
+        // reviennent, et passent par son bus de commandes.
+        val playbackChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, PLAYBACK_CHANNEL)
+        BackgroundPlaybackService.onAction = { media, position ->
+            mainHandler.post {
+                playbackChannel.invokeMethod(
+                    "onMediaAction",
+                    mapOf("action" to media, "positionMs" to position)
+                )
+            }
+        }
+        playbackChannel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "show" -> result.success(BackgroundPlaybackService.show(this, playbackSession(call)))
+                "hide" -> {
+                    BackgroundPlaybackService.hide()
                     result.success(true)
                 }
                 else -> result.notImplemented()

@@ -767,6 +767,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeSystem => 'System';
 
   @override
+  String get themeMixed => 'Mixed';
+
+  @override
+  String get settingsThemeHint =>
+      'Mixed: a light interface, with a black background around the video, the image or the pages of a PDF.';
+
+  @override
   String get settingsEndModeHint =>
       'What OMNIA does when a file ends. Press L to change it while playing.';
 
@@ -1038,4 +1045,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get volumeLabel => 'Volume';
+
+  @override
+  String get audioOnlyListen => 'Listen without the picture';
+
+  @override
+  String get audioOnlyShowPicture => 'Show the picture';
+
+  @override
+  String get audioOnlyNote => 'Video playing without the picture';
+
+  @override
+  String get audioOnlyHint =>
+      'The picture goes off, the sound keeps playing — even with the screen locked.';
+
+  @override
+  String get playbackChannelName => 'Now playing';
+
+  @override
+  String get playbackActionPlay => 'Play';
+
+  @override
+  String get playbackActionPause => 'Pause';
+
+  @override
+  String get playbackActionPrevious => 'Previous';
+
+  @override
+  String get playbackActionNext => 'Next';
+
+  @override
+  String get playbackActionClose => 'Close';
 }

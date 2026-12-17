@@ -363,6 +363,8 @@
   "themeDark": "Dark",
   "themeLight": "Light",
   "themeSystem": "System",
+  "themeMixed": "Mixed",
+  "settingsThemeHint": "Mixed: a light interface, with a black background around the video, the image or the pages of a PDF.",
   "settingsEndModeHint": "What OMNIA does when a file ends. Press L to change it while playing.",
   "settingsResume": "Resume playback",
   "settingsResumeHint": "When you reopen a file you stopped part-way through.",
@@ -480,5 +482,15 @@
   "recordingFailedHint": "Playback did not move, or the capture folder cannot be written to.",
   "moreControls": "More controls",
   "controlBarResize": "Drag to adjust the width. Double-click: automatic width.",
-  "volumeLabel": "Volume"
+  "volumeLabel": "Volume",
+  "audioOnlyListen": "Listen without the picture",
+  "audioOnlyShowPicture": "Show the picture",
+  "audioOnlyNote": "Video playing without the picture",
+  "audioOnlyHint": "The picture goes off, the sound keeps playing — even with the screen locked.",
+  "playbackChannelName": "Now playing",
+  "playbackActionPlay": "Play",
+  "playbackActionPause": "Pause",
+  "playbackActionPrevious": "Previous",
+  "playbackActionNext": "Next",
+  "playbackActionClose": "Close"
 }

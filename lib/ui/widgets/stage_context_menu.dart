@@ -135,6 +135,15 @@ class _StageContextMenuState extends ConsumerState<StageContextMenu> {
         ),
         if (hasMedia && state.hasVideo) ...[
           const OmniaMenuDivider(),
+          OmniaMenuItem(
+            icon: state.audioOnly ? Icons.videocam_rounded : Icons.headphones_rounded,
+            label: state.audioOnly ? l10n.audioOnlyShowPicture : l10n.audioOnlyListen,
+            onPressed: () => ref.dispatch(const ToggleAudioOnly()),
+          ),
+        ],
+        // Sous-titres et réglages de l'image n'ont de sens qu'avec une image.
+        if (hasMedia && state.showsVideo) ...[
+          const OmniaMenuDivider(),
           OmniaSubmenu(
             icon: Icons.subtitles_outlined,
             label: l10n.subtitles,

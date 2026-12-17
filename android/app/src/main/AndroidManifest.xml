@@ -10,6 +10,10 @@
          doit toujours savoir que son écran est partagé. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <!-- Lecture écran verrouillé : un son, ou une vidéo écoutée sans
+         l'image. Sans service de premier plan, Android gèle l'application
+         peu après le verrouillage et le son s'arrête. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
@@ -50,6 +54,13 @@
             android:name=".ScreenCaptureService"
             android:exported="false"
             android:foregroundServiceType="mediaProjection" />
+
+        <!-- La notification de lecture et les touches de l'écran verrouillé.
+             Le son, lui, reste joué par mpv dans Flutter. -->
+        <service
+            android:name=".BackgroundPlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
 
         <!-- singleTask : un seul exemplaire d'OMNIA. En « singleTop », un
              fichier ouvert depuis un gestionnaire de fichiers lançait un

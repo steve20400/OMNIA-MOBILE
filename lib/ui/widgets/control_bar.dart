@@ -356,7 +356,7 @@ class _ControlBarState extends ConsumerState<ControlBar> {
           ),
         ],
       ),
-      if (state.hasVideo)
+      if (state.showsVideo)
         _Control(
           const ControlSlot(id: 'screenshot', width: icon, priority: 6),
           OmniaIconButton(
@@ -396,7 +396,7 @@ class _ControlBarState extends ConsumerState<ControlBar> {
             ),
           ],
         ),
-      if (state.hasVideo)
+      if (state.showsVideo)
         _Control(
           const ControlSlot(id: 'subtitles', width: icon, priority: 5),
           SubtitleMenuButton(enabled: hasMedia),
@@ -420,7 +420,27 @@ class _ControlBarState extends ConsumerState<ControlBar> {
             ),
           ],
         ),
+      // Écouter sans l'image : la vidéo continue en son seul, l'image
+      // revient au même endroit.
       if (state.hasVideo)
+        _Control(
+          const ControlSlot(id: 'audioOnly', width: icon, priority: 6),
+          OmniaIconButton(
+            icon: Icons.headphones_rounded,
+            tooltip: state.audioOnly ? l10n.audioOnlyShowPicture : l10n.audioOnlyListen,
+            active: state.audioOnly,
+            onPressed: () => ref.dispatch(const ToggleAudioOnly()),
+          ),
+          [
+            OmniaMenuItem(
+              icon: Icons.headphones_rounded,
+              label: l10n.audioOnlyListen,
+              active: state.audioOnly,
+              onPressed: () => ref.dispatch(const ToggleAudioOnly()),
+            ),
+          ],
+        ),
+      if (state.showsVideo)
         _Control(
           const ControlSlot(id: 'image', width: icon, priority: 7),
           OmniaIconButton(

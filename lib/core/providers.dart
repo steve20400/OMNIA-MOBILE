@@ -17,6 +17,7 @@ import 'models/playback_state.dart';
 import 'models/playlist_state.dart';
 import 'services/audio_extraction_service.dart';
 import 'services/audio_metadata_service.dart';
+import 'services/background_playback.dart';
 import 'services/folder_scanner.dart';
 import 'services/history_store.dart';
 import 'services/media_library.dart';
@@ -63,6 +64,25 @@ final folderScannerProvider =
     Provider<FolderScanner>((_) => const IsolateFolderScanner());
 
 final screenWakeProvider = Provider<ScreenWake>((_) => const WakelockScreenWake());
+
+/// La notification de lecture, qui garde le son en vie écran verrouillé.
+/// Android seulement : ailleurs — et dans les tests —, il n'y a rien à tenir.
+final backgroundPlaybackProvider = Provider<BackgroundPlayback?>((ref) {
+  if (!Platform.isAndroid) return null;
+  final bus = ref.watch(commandBusProvider);
+  final bridge = BackgroundPlayback(
+    // Une touche de la notification, de l'écran verrouillé ou d'un casque
+    // passe par le bus, comme toute action.
+    dispatch: (command) => bus.dispatch(command, source: CommandSource.system),
+  );
+  ref.listen<PlaybackState>(
+    playbackStateProvider,
+    (_, state) => bridge.update(state),
+    fireImmediately: true,
+  );
+  ref.onDispose(bridge.dispose);
+  return bridge;
+});
 
 /// Ce que contient le téléphone : ajouts récents et vignettes de l'accueil.
 ///

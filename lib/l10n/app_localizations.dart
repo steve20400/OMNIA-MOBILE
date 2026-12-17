@@ -1496,6 +1496,18 @@ abstract class AppLocalizations {
   /// **'Système'**
   String get themeSystem;
 
+  /// No description provided for @themeMixed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mixte'**
+  String get themeMixed;
+
+  /// No description provided for @settingsThemeHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mixte : l\'interface claire, et un fond noir autour de la vidéo, de l\'image ou des pages d\'un PDF.'**
+  String get settingsThemeHint;
+
   /// No description provided for @settingsEndModeHint.
   ///
   /// In fr, this message translates to:
@@ -1987,6 +1999,66 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Volume'**
   String get volumeLabel;
+
+  /// No description provided for @audioOnlyListen.
+  ///
+  /// In fr, this message translates to:
+  /// **'Écouter sans l\'image'**
+  String get audioOnlyListen;
+
+  /// No description provided for @audioOnlyShowPicture.
+  ///
+  /// In fr, this message translates to:
+  /// **'Afficher l\'image'**
+  String get audioOnlyShowPicture;
+
+  /// No description provided for @audioOnlyNote.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vidéo écoutée sans l\'image'**
+  String get audioOnlyNote;
+
+  /// No description provided for @audioOnlyHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'image s\'éteint, le son continue — même écran verrouillé.'**
+  String get audioOnlyHint;
+
+  /// No description provided for @playbackChannelName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lecture en cours'**
+  String get playbackChannelName;
+
+  /// No description provided for @playbackActionPlay.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lire'**
+  String get playbackActionPlay;
+
+  /// No description provided for @playbackActionPause.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pause'**
+  String get playbackActionPause;
+
+  /// No description provided for @playbackActionPrevious.
+  ///
+  /// In fr, this message translates to:
+  /// **'Précédent'**
+  String get playbackActionPrevious;
+
+  /// No description provided for @playbackActionNext.
+  ///
+  /// In fr, this message translates to:
+  /// **'Suivant'**
+  String get playbackActionNext;
+
+  /// No description provided for @playbackActionClose.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fermer'**
+  String get playbackActionClose;
 }
 
 class _AppLocalizationsDelegate

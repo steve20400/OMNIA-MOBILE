@@ -415,6 +415,23 @@ class AvController implements MediaController, FrameCapturer, StreamRecorder {
     _sink?.update(reducer);
   }
 
+  /// Vrai quand OMNIA a coupé la piste vidéo (« Écouter sans l'image »).
+  ///
+  /// Retenu ici plutôt que relu dans mpv : sans surface vidéo (les tests),
+  /// media_kit coupe lui-même la piste, et ce n'est pas à OMNIA de la
+  /// rallumer.
+  bool _videoOff = false;
+
+  /// Coupe ou rallume le décodage de l'image, sans toucher au son.
+  ///
+  /// `vid=no` : mpv ne décode plus une seule image — c'est ce qui épargne la
+  /// batterie, et non une image simplement cachée. `vid=auto` : mpv reprend
+  /// la piste vidéo à la position courante, le son n'est pas interrompu.
+  Future<void> _setVideoOff(bool off) async {
+    _videoOff = off;
+    await _setProperty('vid', off ? 'no' : 'auto');
+  }
+
   /// Écrit une propriété mpv. Une propriété inconnue ou refusée ne doit pas
   /// interrompre la lecture : on l'ignore.
   Future<void> _setProperty(String name, String value) async {
@@ -528,6 +545,10 @@ class AvController implements MediaController, FrameCapturer, StreamRecorder {
       await _setProperty('sub-delay', prefs.subtitleDelay.toStringAsFixed(2));
       await _setProperty('video-zoom', '0');
       await _setProperty('video-rotate', '0');
+      // Une vidéo écoutée sans l'image : la suivante l'est aussi, jusqu'à ce
+      // qu'on rallume l'image. Posé avant l'ouverture, mpv ne décode alors
+      // pas une seule image du nouveau fichier.
+      if (state.audioOnly != _videoOff) await _setVideoOff(state.audioOnly);
 
       await player.open(Media(source), play: true);
 
@@ -689,6 +710,14 @@ class AvController implements MediaController, FrameCapturer, StreamRecorder {
         await _applyEqualizer(enabled ? state.equalizerGains : Equalizer.flat);
         _update((st) => st.copyWith(equalizerEnabled: enabled));
 
+      // Son seul
+      case ToggleAudioOnly():
+        // Un son n'a pas d'image à éteindre.
+        if (!state.hasVideo) return false;
+        final audioOnly = !state.audioOnly;
+        await _setVideoOff(audioOnly);
+        _update((st) => st.copyWith(audioOnly: audioOnly));
+
       default:
         return false;
     }
@@ -739,7 +768,7 @@ class AvController implements MediaController, FrameCapturer, StreamRecorder {
   @override
   Future<Uint8List?> captureFrame() async {
     final state = _sink?.state;
-    if (state == null || !state.hasVideo) return null;
+    if (state == null || !state.showsVideo) return null;
     try {
       return await player.screenshot(format: 'image/png');
     } on Object {
@@ -954,6 +983,8 @@ class AvController implements MediaController, FrameCapturer, StreamRecorder {
     await _releaseDescriptor(_openDescriptor);
     _openDescriptor = null;
     _tracks = const Tracks();
+    // Le lecteur fermé, la prochaine vidéo s'ouvre avec son image.
+    if (_videoOff) await _setVideoOff(false);
     _sink?.update(
       (st) => st.copyWith(
         clearFile: true,
@@ -961,6 +992,7 @@ class AvController implements MediaController, FrameCapturer, StreamRecorder {
         position: Duration.zero,
         duration: Duration.zero,
         hasVideo: false,
+        audioOnly: false,
         videoWidth: 0,
         videoHeight: 0,
         subtitleTracks: const [],

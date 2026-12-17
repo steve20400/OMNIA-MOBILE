@@ -16,6 +16,7 @@ import '../file_dialogs.dart';
 import '../theme/omnia_theme.dart';
 import 'audio_stage.dart';
 import 'image_stage.dart';
+import 'media_stage_theme.dart';
 import 'omnia_button.dart';
 
 import 'pdf_stage.dart';
@@ -36,6 +37,10 @@ class Stage extends ConsumerWidget {
 
     final textDocument = ref.watch(textDocumentProvider);
 
+    // Ce qui est un média — vidéo, son, image, pages d'un PDF —, par
+    // opposition à l'accueil et aux messages d'erreur, qui sont de
+    // l'interface.
+    var media = false;
     Widget content;
     if (state.status == PlaybackStatus.error) {
       content = _ErrorStage(
@@ -53,20 +58,38 @@ class Stage extends ConsumerWidget {
         search: ref.watch(documentSearchProvider) as PlainTextSearch?,
       );
     } else if (state.mediaType == MediaType.image && state.hasFile) {
+      media = true;
       content = ImageStage(
         key: ValueKey('image:${state.file!.path}'),
         file: state.file!,
       );
     } else if (state.mediaType == MediaType.pdf) {
+      media = true;
       content = const PdfStage(key: ValueKey('pdf'));
     } else if (state.isDocument) {
       // Document en cours de chargement.
       content = const SizedBox.shrink(key: ValueKey('doc-loading'));
-    } else if (state.hasVideo) {
+    } else if (state.showsVideo) {
+      media = true;
       content = const _VideoStage(key: ValueKey('video'));
     } else {
-      content = AudioStage(key: const ValueKey('audio'), file: state.file!);
+      media = true;
+      // Une vidéo écoutée sans l'image prend la vue d'un son. La surface
+      // vidéo quitte alors l'écran — et avec elle la pause qu'elle impose
+      // quand le téléphone se verrouille.
+      content = AudioStage(
+        key: const ValueKey('audio'),
+        file: state.file!,
+        videoWithoutPicture: state.audioOnly && state.hasVideo,
+      );
     }
+
+    // Thème Mixte : ce que le média ne couvre pas reste noir. Le thème est
+    // posé sur le contenu lui-même, sous sa clé : le fondu qui passe de
+    // l'accueil à la vidéo ne repeint pas l'accueil en sombre pendant qu'il
+    // s'efface.
+    final darkStage = media && ref.watch(mixedThemeProvider);
+    if (media) content = MediaStageTheme(key: content.key, child: content);
 
     if (state.isDocument) {
       content = Listener(
@@ -77,7 +100,7 @@ class Stage extends ConsumerWidget {
     }
 
     return ColoredBox(
-      color: colors.velvet,
+      color: darkStage ? OmniaColors.dark.velvet : colors.velvet,
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -138,6 +161,11 @@ class _MediaKitSurface extends ConsumerWidget {
     return Video(
       controller: ref.watch(videoControllerProvider),
       controls: (state) => const SizedBox.shrink(),
+      // La surface met la vidéo en pause quand le téléphone se verrouille —
+      // sauf si on l'écoute sans l'image : verrouiller pendant le fondu qui
+      // l'efface ne doit pas couper le son.
+      pauseUponEnteringBackgroundMode:
+          !ref.watch(playbackStateProvider.select((s) => s.audioOnly)),
       // La scène peint déjà le fond velours derrière la vidéo.
       fill: Colors.transparent,
       fit: fit,

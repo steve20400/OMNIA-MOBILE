@@ -143,6 +143,7 @@ sealed class PlayerCommand {
         ),
       'setEqualizerPreset' => SetEqualizerPreset(_string(json, 'preset')),
       'toggleEqualizer' => const ToggleEqualizer(),
+      'toggleAudioOnly' => const ToggleAudioOnly(),
       'toggleMiniPlayer' => const ToggleMiniPlayer(),
       _ => throw FormatException('Commande inconnue : $type'),
     };
@@ -897,6 +898,19 @@ final class ToggleEqualizer extends PlayerCommand {
   const ToggleEqualizer();
   @override
   String get type => 'toggleEqualizer';
+}
+
+// --- Son seul ----------------------------------------------------------------
+
+/// Écoute la vidéo sans l'image, ou rallume l'image.
+///
+/// La piste vidéo cesse d'être décodée ; le son continue sans coupure, et
+/// l'image revient à la position courante. Sur le téléphone, c'est ce qui
+/// permet de verrouiller l'écran sans arrêter la lecture.
+final class ToggleAudioOnly extends PlayerCommand {
+  const ToggleAudioOnly();
+  @override
+  String get type => 'toggleAudioOnly';
 }
 
 // --- Fenêtre ---------------------------------------------------------------

@@ -34,7 +34,7 @@ class FloatingSurface extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
-    final overVideo = ref.watch(playbackStateProvider.select((s) => s.hasFile && s.hasVideo));
+    final overVideo = ref.watch(playbackStateProvider.select((s) => s.hasFile && s.showsVideo));
     final useBlur = blur ?? !overVideo;
 
     final body = Container(

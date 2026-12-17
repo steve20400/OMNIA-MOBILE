@@ -14,6 +14,7 @@ import '../../core/models/playback_status.dart';
 import '../../core/models/video_adjust.dart';
 import '../../core/providers.dart';
 import '../../core/services/mobile_window_service.dart';
+import '../../core/services/screen_wake.dart';
 import '../../core/utils/content_uri.dart';
 import '../../l10n/app_localizations.dart';
 import '../file_dialogs.dart';
@@ -506,6 +507,20 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
       }
     });
 
+    // L'écran reste allumé tant qu'une vidéo joue avec son image, et
+    // seulement là — rien ne le faisait sur le téléphone, et il s'éteignait
+    // en plein film. Écoutée sans l'image, la vidéo laisse le téléphone se
+    // mettre en veille : c'est tout l'intérêt. « Toujours au premier plan »
+    // garde l'écran allumé dans tous les cas.
+    ref.listen<bool>(
+      playbackStateProvider.select(
+        (s) =>
+            s.alwaysOnTop ||
+            shouldKeepScreenAwake(playing: s.isPlaying, hasVideo: s.showsVideo),
+      ),
+      (_, keepAwake) => ref.read(screenWakeProvider).setKeepAwake(keepAwake),
+    );
+
     // Réinitialise la luminosité et déverrouille l'écran à l'ouverture d'un nouveau fichier
     ref.listen<String?>(
       playbackStateProvider.select((s) => s.file?.path),
@@ -530,18 +545,64 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
     // main à l'accueil quand on ferme le média.
     if (!playback.hasFile && !isMini) return const HomeShell();
 
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final isLandscape = constraints.maxWidth > constraints.maxHeight;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: _systemBarsOverMedia(context, isPanelVisible),
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            final isLandscape = constraints.maxWidth > constraints.maxHeight;
 
-          // RÈGLES DE DISPOSITION D'OMNIA (selon les directives exactes) :
-          // 1. En mini-lecteur (Android) : la barre latérale/liste est TOUJOURS en dessous.
-          // 2. En mode normal :
-          //    - Si écran couché en largeur (Paysage) : la barre latérale est à GAUCHE.
-          //    - Si écran debout (Portrait) : la barre latérale est EN DESSOUS.
-          if (isMini) {
+            // RÈGLES DE DISPOSITION D'OMNIA (selon les directives exactes) :
+            // 1. En mini-lecteur (Android) : la barre latérale/liste est TOUJOURS en dessous.
+            // 2. En mode normal :
+            //    - Si écran couché en largeur (Paysage) : la barre latérale est à GAUCHE.
+            //    - Si écran debout (Portrait) : la barre latérale est EN DESSOUS.
+            if (isMini) {
+              return Column(
+                children: [
+                  Expanded(
+                    child: _buildStageAndControls(
+                      context,
+                      constraints,
+                      playback,
+                      colors,
+                      l10n,
+                      isLandscape,
+                      isPanelVisible,
+                    ),
+                  ),
+                  if (isPanelVisible)
+                    MobileBottomPlaylist(available: constraints.maxHeight),
+                ],
+              );
+            }
+
+            if (isLandscape) {
+              // Mode Paysage couché : Barre latérale à GAUCHE
+              return Row(
+                children: [
+                  if (isPanelVisible)
+                    const SizedBox(
+                      width: 290,
+                      child: SidePanel(drawer: false),
+                    ),
+                  Expanded(
+                    child: _buildStageAndControls(
+                      context,
+                      constraints,
+                      playback,
+                      colors,
+                      l10n,
+                      isLandscape,
+                      isPanelVisible,
+                    ),
+                  ),
+                ],
+              );
+            }
+
+            // Mode Portrait debout : Barre latérale EN DESSOUS
             return Column(
               children: [
                 Expanded(
@@ -555,343 +616,331 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
                     isPanelVisible,
                   ),
                 ),
+                // Le tiroir prend la part de l'écran que l'utilisateur lui a
+                // réglée au doigt : la hauteur se mesure sur ce que la scène et
+                // lui se partagent, et non sur l'écran entier.
                 if (isPanelVisible)
                   MobileBottomPlaylist(available: constraints.maxHeight),
               ],
             );
-          }
-
-          if (isLandscape) {
-            // Mode Paysage couché : Barre latérale à GAUCHE
-            return Row(
-              children: [
-                if (isPanelVisible)
-                  const SizedBox(
-                    width: 290,
-                    child: SidePanel(drawer: false),
-                  ),
-                Expanded(
-                  child: _buildStageAndControls(
-                    context,
-                    constraints,
-                    playback,
-                    colors,
-                    l10n,
-                    isLandscape,
-                    isPanelVisible,
-                  ),
-                ),
-              ],
-            );
-          }
-
-          // Mode Portrait debout : Barre latérale EN DESSOUS
-          return Column(
-            children: [
-              Expanded(
-                child: _buildStageAndControls(
-                  context,
-                  constraints,
-                  playback,
-                  colors,
-                  l10n,
-                  isLandscape,
-                  isPanelVisible,
-                ),
-              ),
-              // Le tiroir prend la part de l'écran que l'utilisateur lui a
-              // réglée au doigt : la hauteur se mesure sur ce que la scène et
-              // lui se partagent, et non sur l'écran entier.
-              if (isPanelVisible)
-                MobileBottomPlaylist(available: constraints.maxHeight),
-            ],
-          );
-        },
+          },
+        ),
       ),
     );
   }
+
+  /// Barres du système sur l'écran de lecture : icônes claires sur le voile
+  /// sombre du haut. En bas, en portrait, la liste de lecture suit le thème
+  /// de l'interface, et les icônes avec elle.
+  SystemUiOverlayStyle _systemBarsOverMedia(BuildContext context, bool isPanelVisible) {
+    final portrait = MediaQuery.orientationOf(context) == Orientation.portrait;
+    final lightUi = Theme.of(context).brightness == Brightness.light;
+    final darkNavigationIcons = isPanelVisible && portrait && lightUi;
+    return SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      systemNavigationBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.light,
+      statusBarBrightness: Brightness.dark,
+      systemNavigationBarIconBrightness:
+          darkNavigationIcons ? Brightness.dark : Brightness.light,
+    );
+  }
+
+  /// Le thème de tout ce qui se pose sur le média : toujours sombre.
+  static final ThemeData _overMediaTheme = buildOmniaTheme(Brightness.dark);
 
   Widget _buildStageAndControls(
     BuildContext context,
     BoxConstraints constraints,
     PlaybackState playback,
-    OmniaColors colors,
+    // Les couleurs de l'interface ne servent pas ici : voir plus bas.
+    OmniaColors _,
     AppLocalizations l10n,
     bool isLandscape,
     bool isPanelVisible,
   ) {
+    // Les commandes flottent sur l'image, posées sur des voiles noirs : elles
+    // restent sombres en thème clair comme en thème mixte. Sans cela, leurs
+    // textes passaient au foncé sur le voile, illisibles. La scène, elle,
+    // suit le thème (voir [_buildStage]).
+    const colors = OmniaColors.dark;
     final bool enableAvGestures = playback.hasFile && playback.mediaType.isAv;
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: playback.hasFile ? _onStageTap : null,
-      onDoubleTapDown: enableAvGestures
-          ? (details) => _triggerDoubleTap(details, constraints.maxWidth)
-          : null,
-      onLongPressStart: enableAvGestures ? _onLongPressStart : null,
-      onLongPressEnd: enableAvGestures ? _onLongPressEnd : null,
-      onLongPressCancel: enableAvGestures ? _onLongPressCancel : null,
-      onPanStart: enableAvGestures
-          ? (details) => _onPanStart(details, constraints)
-          : null,
-      onPanUpdate: enableAvGestures
-          ? (details) => _onPanUpdate(details, constraints)
-          : null,
-      onPanEnd: enableAvGestures ? _onPanEnd : null,
-      child: Stack(
-        children: [
-          // Surface média (AbsorbPointer quand verrouillé pour bloquer les gestes internes)
-          Positioned.fill(
-            child: AbsorbPointer(
-              absorbing: _isLocked,
-              // Le toucher d'un document se lit ici, sur sa surface même —
-              // voir [_onDocumentPointerUp]. L'écouteur ne retire rien au
-              // document : il regarde passer les événements.
-              child: Listener(
-                // Opaque : le toucher compte aussi là où le document ne peint
-                // rien — ses marges, ou sa surface pendant qu'il se charge.
-                behavior: HitTestBehavior.opaque,
-                onPointerDown:
-                    playback.isDocument ? _onDocumentPointerDown : null,
-                onPointerUp: playback.isDocument ? _onDocumentPointerUp : null,
-                onPointerCancel: playback.isDocument
-                    ? (_) => _documentTapOrigin = null
-                    : null,
-                child: _buildStage(playback),
-              ),
-            ),
-          ),
-
-          // Indicateur de maintien 2x
-          if (_isHolding2x && !_isLocked)
-            Positioned(
-              top: 54,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.8),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: colors.projector, width: 1.5),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.fast_forward_rounded, color: colors.projector, size: 20),
-                      const SizedBox(width: 8),
-                      Text(
-                        '2x Vitesse rapide',
-                        style: TextStyle(
-                          fontFamily: OmniaFonts.ui,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
-                          color: colors.screen,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-
-          // Ligne de diagnostic du décodage, allumée dans les paramètres.
-          // Posée en haut à gauche, sous la barre d'état : elle ne recouvre ni
-          // les commandes ni les sous-titres.
-          if (ref.watch(preferencesProvider).showDecoderInfo &&
-              playback.hasVideo &&
-              !_isLocked)
-            Positioned(
-              top: MediaQuery.paddingOf(context).top + 8,
-              left: 12,
-              child: const IgnorePointer(child: DecoderInfoOverlay()),
-            ),
-
-          // Filtre de luminosité logicielle (actif UNIQUEMENT sur la vidéo pour ne jamais assombrir documents ou images)
-          if (_screenBrightness < 1.0 && playback.mediaType == MediaType.video)
+    return Theme(
+      data: _overMediaTheme,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: playback.hasFile ? _onStageTap : null,
+        onDoubleTapDown: enableAvGestures
+            ? (details) => _triggerDoubleTap(details, constraints.maxWidth)
+            : null,
+        onLongPressStart: enableAvGestures ? _onLongPressStart : null,
+        onLongPressEnd: enableAvGestures ? _onLongPressEnd : null,
+        onLongPressCancel: enableAvGestures ? _onLongPressCancel : null,
+        onPanStart: enableAvGestures
+            ? (details) => _onPanStart(details, constraints)
+            : null,
+        onPanUpdate: enableAvGestures
+            ? (details) => _onPanUpdate(details, constraints)
+            : null,
+        onPanEnd: enableAvGestures ? _onPanEnd : null,
+        child: Stack(
+          children: [
+            // Surface média (AbsorbPointer quand verrouillé pour bloquer les gestes internes)
             Positioned.fill(
-              child: IgnorePointer(
-                child: Container(
-                  color: Colors.black.withValues(
-                    alpha: (1.0 - _screenBrightness).clamp(0.0, 0.9),
-                  ),
+              child: AbsorbPointer(
+                absorbing: _isLocked,
+                // Le toucher d'un document se lit ici, sur sa surface même —
+                // voir [_onDocumentPointerUp]. L'écouteur ne retire rien au
+                // document : il regarde passer les événements.
+                child: Listener(
+                  // Opaque : le toucher compte aussi là où le document ne peint
+                  // rien — ses marges, ou sa surface pendant qu'il se charge.
+                  behavior: HitTestBehavior.opaque,
+                  onPointerDown:
+                      playback.isDocument ? _onDocumentPointerDown : null,
+                  onPointerUp: playback.isDocument ? _onDocumentPointerUp : null,
+                  onPointerCancel: playback.isDocument
+                      ? (_) => _documentTapOrigin = null
+                      : null,
+                  child: _buildStage(playback),
                 ),
               ),
             ),
 
-          // OSD Luminosité (Gauche)
-          if (_showBrightnessOsd && !_isLocked && playback.hasFile && playback.mediaType.isAv)
-            Positioned(
-              left: 24,
-              top: constraints.maxHeight / 2 - 60,
-              child: _buildOsdPill(
-                icon: Icons.brightness_6_rounded,
-                label: '${(_screenBrightness * 100).round()}%',
-                progress: _screenBrightness,
-                colors: colors,
+            // Indicateur de maintien 2x
+            if (_isHolding2x && !_isLocked)
+              Positioned(
+                top: 54,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.8),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: colors.projector, width: 1.5),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.fast_forward_rounded, color: colors.projector, size: 20),
+                        const SizedBox(width: 8),
+                        Text(
+                          '2x Vitesse rapide',
+                          style: TextStyle(
+                            fontFamily: OmniaFonts.ui,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                            color: colors.screen,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
-            ),
 
-          // OSD Volume (Droite) — Supporte l'échelle jusqu'à 200% (boost audio)
-          if (_showVolumeOsd && !_isLocked && playback.hasFile && playback.mediaType.isAv)
-            Positioned(
-              right: 24,
-              top: constraints.maxHeight / 2 - 60,
-              child: _buildOsdPill(
-                icon: playback.volume == 0
-                    ? Icons.volume_off_rounded
-                    : (playback.volume > 100 ? Icons.volume_up_rounded : Icons.volume_down_rounded),
-                label: '${playback.volume.round()}%',
-                progress: (playback.volume / PlaybackState.maxVolume).clamp(0.0, 1.0),
-                colors: colors,
-                boost: playback.volume > 100,
+            // Ligne de diagnostic du décodage, allumée dans les paramètres.
+            // Posée en haut à gauche, sous la barre d'état : elle ne recouvre ni
+            // les commandes ni les sous-titres.
+            if (ref.watch(preferencesProvider).showDecoderInfo &&
+                playback.showsVideo &&
+                !_isLocked)
+              Positioned(
+                top: MediaQuery.paddingOf(context).top + 8,
+                left: 12,
+                child: const IgnorePointer(child: DecoderInfoOverlay()),
               ),
-            ),
 
-          // OSD Scrubbing (Centre)
-          if (_showScrubOsd && !_isLocked && playback.hasFile && playback.mediaType.isAv)
-            Center(
-              child: _buildScrubOsd(playback, colors),
-            ),
-
-          // Animation visuelle de saut rapide gauche (-10s)
-          if (_showDoubleTapLeft && !_isLocked && playback.hasFile && playback.mediaType.isAv)
-            Positioned(
-              left: 40,
-              top: constraints.maxHeight / 2 - 40,
-              child: _buildDoubleTapIndicator(Icons.replay_10_rounded, '-10 s', colors),
-            ),
-
-          // Animation visuelle de saut rapide droite (+10s)
-          if (_showDoubleTapRight && !_isLocked && playback.hasFile && playback.mediaType.isAv)
-            Positioned(
-              right: 40,
-              top: constraints.maxHeight / 2 - 40,
-              child: _buildDoubleTapIndicator(Icons.forward_10_rounded, '+10 s', colors),
-            ),
-
-          // Barres de contrôle superposées.
-          //
-          // Sur une image elles restent : on la regarde d'un coup, et ses
-          // commandes servent tout de suite. Sur un document elles s'effacent
-          // comme sur une vidéo — la condition disait l'inverse, « toujours
-          // visibles », si bien que le minuteur d'effacement tournait pour
-          // rien et que la barre mangeait le bas de l'écran en permanence.
-          Positioned.fill(
-            child: AbsorbPointer(
-              absorbing: _isLocked,
-              child: AnimatedOpacity(
-                key: const ValueKey('player-bars'),
-                opacity: _barsShown(playback) ? 1.0 : 0.0,
-                duration: const Duration(milliseconds: 250),
+            // Filtre de luminosité logicielle (actif UNIQUEMENT sur la vidéo pour ne jamais assombrir documents ou images)
+            if (_screenBrightness < 1.0 && playback.mediaType == MediaType.video)
+              Positioned.fill(
                 child: IgnorePointer(
-                  ignoring: !_barsShown(playback),
-                  child: SafeArea(
-                    // Toucher une barre la garde : sans cela elle s'effaçait
-                    // sous le doigt, au milieu d'une série de pages tournées.
-                    // L'écouteur ne reçoit que ce qui atteint une barre — le
-                    // vide entre les deux reste au document.
-                    child: Listener(
-                      onPointerDown: (_) {
-                        if (_controlsVisible) _startHideTimer();
-                      },
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          // Barre supérieure (Retour, Titre, Rotation, Playlist, OMNIA Connect, Verrou, PiP)
-                          _buildTopBar(playback, colors, isLandscape, isPanelVisible),
+                  child: Container(
+                    color: Colors.black.withValues(
+                      alpha: (1.0 - _screenBrightness).clamp(0.0, 0.9),
+                    ),
+                  ),
+                ),
+              ),
 
-                          // Barre inférieure contextuelle (Vidéo, Document, ou Image)
-                          _buildBottomControls(playback, colors, l10n),
-                        ],
+            // OSD Luminosité (Gauche)
+            if (_showBrightnessOsd && !_isLocked && playback.hasFile && playback.mediaType.isAv)
+              Positioned(
+                left: 24,
+                top: constraints.maxHeight / 2 - 60,
+                child: _buildOsdPill(
+                  icon: Icons.brightness_6_rounded,
+                  label: '${(_screenBrightness * 100).round()}%',
+                  progress: _screenBrightness,
+                  colors: colors,
+                ),
+              ),
+
+            // OSD Volume (Droite) — Supporte l'échelle jusqu'à 200% (boost audio)
+            if (_showVolumeOsd && !_isLocked && playback.hasFile && playback.mediaType.isAv)
+              Positioned(
+                right: 24,
+                top: constraints.maxHeight / 2 - 60,
+                child: _buildOsdPill(
+                  icon: playback.volume == 0
+                      ? Icons.volume_off_rounded
+                      : (playback.volume > 100 ? Icons.volume_up_rounded : Icons.volume_down_rounded),
+                  label: '${playback.volume.round()}%',
+                  progress: (playback.volume / PlaybackState.maxVolume).clamp(0.0, 1.0),
+                  colors: colors,
+                  boost: playback.volume > 100,
+                ),
+              ),
+
+            // OSD Scrubbing (Centre)
+            if (_showScrubOsd && !_isLocked && playback.hasFile && playback.mediaType.isAv)
+              Center(
+                child: _buildScrubOsd(playback, colors),
+              ),
+
+            // Animation visuelle de saut rapide gauche (-10s)
+            if (_showDoubleTapLeft && !_isLocked && playback.hasFile && playback.mediaType.isAv)
+              Positioned(
+                left: 40,
+                top: constraints.maxHeight / 2 - 40,
+                child: _buildDoubleTapIndicator(Icons.replay_10_rounded, '-10 s', colors),
+              ),
+
+            // Animation visuelle de saut rapide droite (+10s)
+            if (_showDoubleTapRight && !_isLocked && playback.hasFile && playback.mediaType.isAv)
+              Positioned(
+                right: 40,
+                top: constraints.maxHeight / 2 - 40,
+                child: _buildDoubleTapIndicator(Icons.forward_10_rounded, '+10 s', colors),
+              ),
+
+            // Barres de contrôle superposées.
+            //
+            // Sur une image elles restent : on la regarde d'un coup, et ses
+            // commandes servent tout de suite. Sur un document elles s'effacent
+            // comme sur une vidéo — la condition disait l'inverse, « toujours
+            // visibles », si bien que le minuteur d'effacement tournait pour
+            // rien et que la barre mangeait le bas de l'écran en permanence.
+            Positioned.fill(
+              child: AbsorbPointer(
+                absorbing: _isLocked,
+                child: AnimatedOpacity(
+                  key: const ValueKey('player-bars'),
+                  opacity: _barsShown(playback) ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 250),
+                  child: IgnorePointer(
+                    ignoring: !_barsShown(playback),
+                    child: SafeArea(
+                      // Toucher une barre la garde : sans cela elle s'effaçait
+                      // sous le doigt, au milieu d'une série de pages tournées.
+                      // L'écouteur ne reçoit que ce qui atteint une barre — le
+                      // vide entre les deux reste au document.
+                      child: Listener(
+                        onPointerDown: (_) {
+                          if (_controlsVisible) _startHideTimer();
+                        },
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            // Barre supérieure (Retour, Titre, Rotation, Playlist, OMNIA Connect, Verrou, PiP)
+                            _buildTopBar(playback, colors, isLandscape, isPanelVisible),
+
+                            // Barre inférieure contextuelle (Vidéo, Document, ou Image)
+                            _buildBottomControls(playback, colors, l10n),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
 
-          // Languette latérale gauche (PanelEdgeTab) pour ouvrir la barre latérale / playlist
-          if (!isPanelVisible && !_isLocked)
-            const Positioned(
-              left: 0,
-              top: 0,
-              bottom: 0,
-              child: Center(child: PanelEdgeTab()),
-            ),
-
-          // Quand l'écran est verrouillé : barrière tactile totale absorbante
-          // Tout tap n'importe où sur l'écran affiche le widget de déverrouillage
-          if (_isLocked)
-            Positioned.fill(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () {
-                  setState(() {
-                    _showUnlockPill = true;
-                    _startUnlockPillTimer();
-                  });
-                },
-                child: const SizedBox.expand(),
+            // Languette latérale gauche (PanelEdgeTab) pour ouvrir la barre latérale / playlist
+            if (!isPanelVisible && !_isLocked)
+              const Positioned(
+                left: 0,
+                top: 0,
+                bottom: 0,
+                child: Center(child: PanelEdgeTab()),
               ),
-            ),
 
-          // Bouton flottant de déverrouillage écran (seul élément interactif quand verrouillé)
-          if (_isLocked && _showUnlockPill)
-            Positioned(
-              top: 60,
-              left: 20,
-              child: InkWell(
-                onTap: () {
-                  setState(() {
-                    _isLocked = false;
-                    _showUnlockPill = false;
-                    _controlsVisible = true;
-                    _startHideTimer();
-                  });
-                },
-                borderRadius: BorderRadius.circular(24),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.88),
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: colors.projector, width: 1.5),
-                    boxShadow: [
-                      BoxShadow(
-                        color: colors.projector.withValues(alpha: 0.35),
-                        blurRadius: 12,
-                        spreadRadius: 2,
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.lock_open_rounded, color: colors.projector, size: 18),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Déverrouiller l’écran',
-                        style: TextStyle(
-                          color: colors.screen,
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
+            // Quand l'écran est verrouillé : barrière tactile totale absorbante
+            // Tout tap n'importe où sur l'écran affiche le widget de déverrouillage
+            if (_isLocked)
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    setState(() {
+                      _showUnlockPill = true;
+                      _startUnlockPillTimer();
+                    });
+                  },
+                  child: const SizedBox.expand(),
+                ),
+              ),
+
+            // Bouton flottant de déverrouillage écran (seul élément interactif quand verrouillé)
+            if (_isLocked && _showUnlockPill)
+              Positioned(
+                top: 60,
+                left: 20,
+                child: InkWell(
+                  onTap: () {
+                    setState(() {
+                      _isLocked = false;
+                      _showUnlockPill = false;
+                      _controlsVisible = true;
+                      _startHideTimer();
+                    });
+                  },
+                  borderRadius: BorderRadius.circular(24),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.88),
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: colors.projector, width: 1.5),
+                      boxShadow: [
+                        BoxShadow(
+                          color: colors.projector.withValues(alpha: 0.35),
+                          blurRadius: 12,
+                          spreadRadius: 2,
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.lock_open_rounded, color: colors.projector, size: 18),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Déverrouiller l’écran',
+                          style: TextStyle(
+                            color: colors.screen,
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildStage(PlaybackState playback) {
-    return const Stage();
+    // La scène suit le thème de l'interface — sombre, clair ou mixte —, et
+    // non celui, toujours sombre, des commandes posées dessus.
+    return Theme(data: Theme.of(context), child: const Stage());
   }
 
   Future<void> _triggerPip(PlaybackState playback) async {
@@ -1015,7 +1064,19 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
             ),
           ),
           const SizedBox(width: 6),
+          // Écouter sans l'image : un toucher, et le téléphone peut se
+          // verrouiller sans arrêter le son.
           if (playback.hasVideo) ...[
+            _OverMediaButton(
+              icon: playback.audioOnly ? Icons.videocam_rounded : Icons.headphones_rounded,
+              tooltip: playback.audioOnly
+                  ? AppLocalizations.of(context).audioOnlyShowPicture
+                  : AppLocalizations.of(context).audioOnlyListen,
+              onPressed: () => ref.dispatch(const ToggleAudioOnly()),
+            ),
+            const SizedBox(width: 6),
+          ],
+          if (playback.showsVideo) ...[
             _OverMediaButton(
               icon: Icons.picture_in_picture_alt_rounded,
               tooltip: 'Mode flottant (PiP)',
@@ -1164,9 +1225,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
   void _showPlaybackOptionsMenu(
     BuildContext context,
     PlaybackState playback,
-    OmniaColors colors,
+    OmniaColors _,
     AppLocalizations l10n,
   ) {
+    // Une feuille suit le thème de l'interface, et non celui, toujours
+    // sombre, des commandes posées sur le média.
+    final colors = context.colors;
     final isLandscape = MediaQuery.of(context).orientation == Orientation.landscape;
 
     showModalBottomSheet<void>(
@@ -1260,6 +1324,25 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
                           _triggerPip(playback);
                         },
                       ),
+
+                      // Écouter sans l'image
+                      if (playback.hasVideo)
+                        ListTile(
+                          leading: Icon(Icons.headphones_rounded, color: colors.projector),
+                          title: Text(l10n.audioOnlyListen, style: TextStyle(color: colors.screen, fontFamily: OmniaFonts.ui, fontWeight: FontWeight.w600)),
+                          subtitle: Text(l10n.audioOnlyHint, style: TextStyle(color: colors.dust, fontSize: 12)),
+                          trailing: Switch(
+                            value: playback.audioOnly,
+                            onChanged: (_) {
+                              Navigator.of(sheetContext).pop();
+                              ref.dispatch(const ToggleAudioOnly());
+                            },
+                          ),
+                          onTap: () {
+                            Navigator.of(sheetContext).pop();
+                            ref.dispatch(const ToggleAudioOnly());
+                          },
+                        ),
 
                       // Pivoter l'écran
                       ListTile(
@@ -1430,7 +1513,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
         AspectMode.fill => 'Remplir',
       };
 
-  void _showAspectModeSelector(BuildContext context, PlaybackState playback, OmniaColors colors) {
+  void _showAspectModeSelector(BuildContext context, PlaybackState playback, OmniaColors _) {
+    final colors = context.colors;
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: colors.curtain,
@@ -1463,7 +1547,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
     );
   }
 
-  void _showAudioTrackSelector(BuildContext context, PlaybackState playback, OmniaColors colors) {
+  void _showAudioTrackSelector(BuildContext context, PlaybackState playback, OmniaColors _) {
+    final colors = context.colors;
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: colors.curtain,
@@ -1500,7 +1585,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
     );
   }
 
-  void _showSubtitleTrackSelector(BuildContext context, PlaybackState playback, OmniaColors colors) {
+  void _showSubtitleTrackSelector(BuildContext context, PlaybackState playback, OmniaColors _) {
+    final colors = context.colors;
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: colors.curtain,
@@ -1545,7 +1631,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
     );
   }
 
-  void _showSpeedSelector(BuildContext context, PlaybackState playback, OmniaColors colors) {
+  void _showSpeedSelector(BuildContext context, PlaybackState playback, OmniaColors _) {
+    final colors = context.colors;
     const speeds = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 4.0];
     showModalBottomSheet<void>(
       context: context,

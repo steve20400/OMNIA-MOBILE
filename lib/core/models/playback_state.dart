@@ -22,6 +22,7 @@ class PlaybackState {
     this.duration = Duration.zero,
     this.buffering = false,
     this.hasVideo = false,
+    this.audioOnly = false,
     this.videoWidth = 0,
     this.videoHeight = 0,
     this.volume = 100,
@@ -108,6 +109,12 @@ class PlaybackState {
 
   /// Vrai si le fichier courant possède une piste vidéo.
   final bool hasVideo;
+
+  /// Vidéo écoutée sans l'image : la piste vidéo n'est plus décodée, la scène
+  /// montre la vue d'un son et, sur le téléphone, la lecture continue écran
+  /// verrouillé. Reste vrai d'un fichier à l'autre de la liste, jusqu'à ce
+  /// qu'on rallume l'image ou qu'on ferme le lecteur.
+  final bool audioOnly;
 
   /// Dimensions d'affichage de l'image en pixels (rapport d'aspect et rotation
   /// compris) ; 0 tant qu'elles ne sont pas connues : elles arrivent après
@@ -226,13 +233,16 @@ class PlaybackState {
   bool get hasMedia => file != null;
   bool get isPlaying => status == PlaybackStatus.playing;
 
+  /// Une image est à l'écran : une vidéo, que l'on ne fait pas qu'écouter.
+  bool get showsVideo => hasVideo && !audioOnly;
+
   /// Un document (PDF ou texte) est affiché.
   bool get isDocument => mediaType.isDocument;
 
   /// Ratio largeur / hauteur de l'image, `null` sans image ou tant que ses
   /// dimensions ne sont pas connues. Le mini-lecteur prend cette forme.
   double? get videoAspect =>
-      (hasVideo && videoWidth > 0 && videoHeight > 0) ? videoWidth / videoHeight : null;
+      (showsVideo && videoWidth > 0 && videoHeight > 0) ? videoWidth / videoHeight : null;
 
   /// Boucle A-B complète et active.
   bool get abLoopActive => loopA != null && loopB != null;
@@ -259,6 +269,7 @@ class PlaybackState {
     Duration? duration,
     bool? buffering,
     bool? hasVideo,
+    bool? audioOnly,
     int? videoWidth,
     int? videoHeight,
     double? volume,
@@ -317,6 +328,7 @@ class PlaybackState {
       duration: duration ?? this.duration,
       buffering: buffering ?? this.buffering,
       hasVideo: hasVideo ?? this.hasVideo,
+      audioOnly: audioOnly ?? this.audioOnly,
       videoWidth: videoWidth ?? this.videoWidth,
       videoHeight: videoHeight ?? this.videoHeight,
       volume: volume ?? this.volume,
@@ -373,6 +385,7 @@ class PlaybackState {
         'durationMs': duration.inMilliseconds,
         'buffering': buffering,
         'hasVideo': hasVideo,
+        'audioOnly': audioOnly,
         'videoWidth': videoWidth,
         'videoHeight': videoHeight,
         'volume': volume,
@@ -434,6 +447,7 @@ class PlaybackState {
       duration: Duration(milliseconds: (json['durationMs'] as num?)?.toInt() ?? 0),
       buffering: json['buffering'] as bool? ?? false,
       hasVideo: json['hasVideo'] as bool? ?? false,
+      audioOnly: json['audioOnly'] as bool? ?? false,
       videoWidth: (json['videoWidth'] as num?)?.toInt() ?? 0,
       videoHeight: (json['videoHeight'] as num?)?.toInt() ?? 0,
       volume: (json['volume'] as num?)?.toDouble() ?? 100,
