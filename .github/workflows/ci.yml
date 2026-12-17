@@ -202,12 +202,18 @@ jobs:
           # qu'un téléchargement est bien celui qui sort d'ici, et non une
           # copie retouchée en chemin.
           ( cd build/app/outputs/flutter-apk && sha256sum *.apk > SHA256SUMS.txt )
-          gh release create "$tag" \
-            build/app/outputs/flutter-apk/*.apk \
-            build/app/outputs/flutter-apk/SHA256SUMS.txt \
-            --title "OMNIA Mobile 0.1.${{ github.run_number }}" \
-            --notes "Installation directe, par-dessus la version précédente : ni désinstallation ni perte de réglages.
+          notes="$RUNNER_TEMP/notes.md"
+          cat > "$notes" <<'NOTES'
+          Installation directe, par-dessus la version précédente : ni désinstallation ni perte de réglages.
 
           - **omnia-mobile-universel.apk** : fonctionne sur tous les téléphones. À prendre en cas de doute, et c'est celui que la mise à jour intégrée télécharge.
           - **app-arm64-v8a-release.apk** : le plus léger, pour les téléphones récents (64 bits).
-          - **app-armeabi-v7a-release.apk** : pour les téléphones plus anciens (32 bits)."
+          - **app-armeabi-v7a-release.apk** : pour les téléphones plus anciens (32 bits).
+          NOTES
+          # Trois essais, et la cause d'un échec en annotation : le 17
+          # décembre, les APK étaient construits mais leur publication a
+          # échoué sans rien dire.
+          bash tool/ci/run.sh "Publier la version" \
+            bash tool/ci/publish_release.sh "$tag" "OMNIA Mobile 0.1.${{ github.run_number }}" "$notes" \
+            build/app/outputs/flutter-apk/*.apk \
+            build/app/outputs/flutter-apk/SHA256SUMS.txt
