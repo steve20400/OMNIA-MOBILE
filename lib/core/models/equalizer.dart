@@ -52,12 +52,19 @@ abstract final class Equalizer {
   /// Un filtre `equalizer` par bande, largeur d'une octave (`t=o:w=1`), ce
   /// que FFmpeg recommande pour un égaliseur graphique.
   static String filterFor(List<double> gains) {
+    final parts = bandFiltersFor(gains);
+    return parts.isEmpty ? '' : 'lavfi=[${parts.join(',')}]';
+  }
+
+  /// Les dix filtres `equalizer` de [gains], sans enveloppe ; aucun si tout
+  /// est à zéro. Sert à composer une chaîne plus longue (bureau : égaliseur
+  /// puis amplification au-delà de 100 %).
+  static List<String> bandFiltersFor(List<double> gains) {
     final g = normalise(gains);
-    if (g.every((v) => v == 0)) return '';
-    final parts = <String>[];
-    for (var i = 0; i < bands.length; i++) {
-      parts.add('equalizer=f=${bands[i]}:t=o:w=1:g=${g[i].toStringAsFixed(1)}');
-    }
-    return 'lavfi=[${parts.join(',')}]';
+    if (g.every((v) => v == 0)) return const [];
+    return [
+      for (var i = 0; i < bands.length; i++)
+        'equalizer=f=${bands[i]}:t=o:w=1:g=${g[i].toStringAsFixed(1)}',
+    ];
   }
 }

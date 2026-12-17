@@ -222,6 +222,31 @@ bureau.
       il peut s'éteindre
 - [ ] À confirmer au test
 
+
+### T.9 — Bureau : le volume au-delà de 100 %
+
+Retour du 17 décembre : le « 200 % » d'OMNIA sonnait comme 120 à 130 % dans
+VLC, et dès 130 % le son grésillait, alors que VLC reste propre à 200 %.
+
+- [x] Cause du niveau : en novembre (R.5), le 200 % avait été adouci à
+      ×3,2 (+10 dB) parce que ×8 saturait. VLC, lui, multiplie par 8 à
+      200 % : (volume / 100)³
+- [x] Cause du grésillement : OMNIA amplifiait avec le volume de mpv, qui
+      s'applique après tous les filtres. Les crêtes qui dépassaient le
+      maximum numérique étaient coupées net
+- [x] Désormais : la loi de VLC jusqu'à 200 % (×8), et l'amplification
+      passe par un filtre suivi d'un limiteur, qui rabaisse les crêtes en
+      douceur au lieu de les couper. Jusqu'à 100 %, rien ne change. Le gain
+      se règle dans le filtre sans le refaire : pas de coupure à chaque cran
+- [x] Vérifié par la CI sur le vrai moteur, sous Linux et sous Windows :
+      mpv écrit ce qu'il ferait entendre, et l'on mesure ×8 à 200 %, ×3,4 à
+      150 %, aucun échantillon saturé sur un son fort à 200 %, et un son
+      intact jusqu'à 100 %
+- [ ] À confirmer à l'oreille, avec les mêmes vidéos que dans VLC
+- [ ] Mobile : sa libmpv (Android) n'embarque ni amplificateur ni limiteur
+      de FFmpeg. Il garde la courbe adoucie de R.5 ; à revoir si le même
+      écart se fait entendre sur le téléphone
+
 ---
 
 ## S. Retours du 23 novembre — avant la mise en ligne

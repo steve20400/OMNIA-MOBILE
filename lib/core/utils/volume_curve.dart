@@ -1,8 +1,25 @@
 // Courbe de volume. Fichier identique dans les dépôts bureau et mobile.
 import 'dart:math' as math;
 
-/// Gain d'OMNIA à 200 %, en décibels : +10 dB, ce que l'oreille entend comme
-/// un son deux fois plus fort.
+/// Gain d'amplitude que VLC applique au volume [percent] : (volume / 100)³.
+/// 100 % rend le son tel quel ; 200 % le multiplie par 8, soit +18 dB.
+double vlcGain(double percent) {
+  final p = percent.clamp(0.0, 200.0) / 100;
+  return p * p * p;
+}
+
+/// L'amplification que le bureau ajoute au-delà de 100 % : la loi de VLC,
+/// 1 jusqu'à 100 %. Elle passe par un filtre suivi d'un limiteur
+/// (audio_chain.dart), et non par le volume de mpv, qui écrêtait.
+///
+/// Retour du 17 décembre : avec la courbe adoucie ci-dessous, le « 200 % »
+/// d'OMNIA sonnait comme 120 à 130 % dans VLC, et le son grésillait déjà vers
+/// 130 %.
+double boostGainFor(double percent) => percent <= 100 ? 1.0 : vlcGain(percent);
+
+/// Gain du mobile à 200 %, en décibels : +10 dB. Sa libmpv n'embarque ni
+/// amplificateur ni limiteur de FFmpeg : il amplifie encore par le volume de
+/// mpv, avec cette courbe adoucie (CHANTIERS R.5).
 const double boostDecibelsAt200 = 10;
 
 /// Le volume à confier à mpv pour le pourcentage [percent] d'OMNIA.
