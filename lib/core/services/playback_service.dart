@@ -531,14 +531,30 @@ class PlaybackService implements PlaybackStateSink {
     });
   }
 
+  /// Ramène le lecteur réduit à l'écran.
+  void _restorePlayer() {
+    if (_state.playerMinimized) update((st) => st.copyWith(playerMinimized: false));
+  }
+
   Future<void> _handle(PlayerCommand command) async {
     switch (command) {
       case OpenFile(:final path):
+        // Un fichier qu'on choisit s'ouvre en grand, même lecteur réduit.
+        _restorePlayer();
         await openPath(path);
       case OpenFolder(:final path):
+        _restorePlayer();
         await openFolder(path);
       case Stop():
         await _closeActive();
+        _restorePlayer();
+      case MinimizePlayer():
+        // Seul un son continue derrière l'accueil : rien d'autre ne se réduit.
+        if (_state.soundOnlySession && !_state.playerMinimized) {
+          update((st) => st.copyWith(playerMinimized: true));
+        }
+      case RestorePlayer():
+        _restorePlayer();
       case NextFile():
         final path = playlist.nextPath();
         if (path != null) await openPath(path);

@@ -23,6 +23,7 @@ class PlaybackState {
     this.buffering = false,
     this.hasVideo = false,
     this.audioOnly = false,
+    this.playerMinimized = false,
     this.videoWidth = 0,
     this.videoHeight = 0,
     this.volume = 100,
@@ -115,6 +116,11 @@ class PlaybackState {
   /// verrouillé. Reste vrai d'un fichier à l'autre de la liste, jusqu'à ce
   /// qu'on rallume l'image ou qu'on ferme le lecteur.
   final bool audioOnly;
+
+  /// Le lecteur est réduit derrière l'accueil : un son continue, et un
+  /// bandeau dit ce qui joue. Revient à faux en fermant le média ou en
+  /// ouvrant un autre fichier.
+  final bool playerMinimized;
 
   /// Dimensions d'affichage de l'image en pixels (rapport d'aspect et rotation
   /// compris) ; 0 tant qu'elles ne sont pas connues : elles arrivent après
@@ -236,6 +242,12 @@ class PlaybackState {
   /// Une image est à l'écran : une vidéo, que l'on ne fait pas qu'écouter.
   bool get showsVideo => hasVideo && !audioOnly;
 
+  /// Ce qui joue n'est que du son : un fichier audio, ou une vidéo écoutée
+  /// sans l'image. C'est ce qui peut continuer derrière l'accueil.
+  bool get soundOnlySession =>
+      hasFile &&
+      (mediaType == MediaType.audio || (mediaType == MediaType.video && audioOnly));
+
   /// Un document (PDF ou texte) est affiché.
   bool get isDocument => mediaType.isDocument;
 
@@ -270,6 +282,7 @@ class PlaybackState {
     bool? buffering,
     bool? hasVideo,
     bool? audioOnly,
+    bool? playerMinimized,
     int? videoWidth,
     int? videoHeight,
     double? volume,
@@ -329,6 +342,7 @@ class PlaybackState {
       buffering: buffering ?? this.buffering,
       hasVideo: hasVideo ?? this.hasVideo,
       audioOnly: audioOnly ?? this.audioOnly,
+      playerMinimized: playerMinimized ?? this.playerMinimized,
       videoWidth: videoWidth ?? this.videoWidth,
       videoHeight: videoHeight ?? this.videoHeight,
       volume: volume ?? this.volume,
@@ -386,6 +400,7 @@ class PlaybackState {
         'buffering': buffering,
         'hasVideo': hasVideo,
         'audioOnly': audioOnly,
+        'playerMinimized': playerMinimized,
         'videoWidth': videoWidth,
         'videoHeight': videoHeight,
         'volume': volume,
@@ -448,6 +463,7 @@ class PlaybackState {
       buffering: json['buffering'] as bool? ?? false,
       hasVideo: json['hasVideo'] as bool? ?? false,
       audioOnly: json['audioOnly'] as bool? ?? false,
+      playerMinimized: json['playerMinimized'] as bool? ?? false,
       videoWidth: (json['videoWidth'] as num?)?.toInt() ?? 0,
       videoHeight: (json['videoHeight'] as num?)?.toInt() ?? 0,
       volume: (json['volume'] as num?)?.toDouble() ?? 100,

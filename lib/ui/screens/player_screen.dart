@@ -29,6 +29,7 @@ import '../widgets/document_bar.dart';
 import '../widgets/home_menu_button.dart';
 import '../widgets/image_bar.dart';
 import '../widgets/mobile_bottom_playlist.dart';
+import '../widgets/now_playing_bar.dart';
 import '../widgets/omnia_connect_modal.dart';
 import '../widgets/omnia_icon_button.dart';
 import '../widgets/omnia_wordmark.dart';
@@ -544,22 +545,78 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
     // Rien d'ouvert : c'est l'accueil et ses quatre onglets. Le lecteur ne
     // prend tout l'écran que lorsqu'il a quelque chose à montrer, et rend la
     // main à l'accueil quand on ferme le média.
-    if (!playback.hasFile && !isMini) return const HomeShell();
+    // Lecteur réduit (retour du 21 décembre) : le son continue, l'accueil
+    // revient, avec son bandeau « en cours de lecture ».
+    if ((!playback.hasFile || playerHiddenBehindHome(playback)) && !isMini) {
+      return const HomeShell();
+    }
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: _systemBarsOverMedia(context, isPanelVisible),
-      child: Scaffold(
-        backgroundColor: Colors.black,
-        body: LayoutBuilder(
-          builder: (context, constraints) {
-            final isLandscape = constraints.maxWidth > constraints.maxHeight;
+    return PopScope(
+      // Un son, ou une vidéo écoutée sans l'image : le retour mène à l'accueil
+      // et le son continue, comme dans tout lecteur de musique. Le reste garde
+      // le retour d'Android.
+      canPop: !playback.soundOnlySession,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) ref.dispatch(const MinimizePlayer());
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: _systemBarsOverMedia(context, isPanelVisible),
+        child: Scaffold(
+          backgroundColor: Colors.black,
+          body: LayoutBuilder(
+            builder: (context, constraints) {
+              final isLandscape = constraints.maxWidth > constraints.maxHeight;
 
-            // RÈGLES DE DISPOSITION D'OMNIA (selon les directives exactes) :
-            // 1. En mini-lecteur (Android) : la barre latérale/liste est TOUJOURS en dessous.
-            // 2. En mode normal :
-            //    - Si écran couché en largeur (Paysage) : la barre latérale est à GAUCHE.
-            //    - Si écran debout (Portrait) : la barre latérale est EN DESSOUS.
-            if (isMini) {
+              // RÈGLES DE DISPOSITION D'OMNIA (selon les directives exactes) :
+              // 1. En mini-lecteur (Android) : la barre latérale/liste est TOUJOURS en dessous.
+              // 2. En mode normal :
+              //    - Si écran couché en largeur (Paysage) : la barre latérale est à GAUCHE.
+              //    - Si écran debout (Portrait) : la barre latérale est EN DESSOUS.
+              if (isMini) {
+                return Column(
+                  children: [
+                    Expanded(
+                      child: _buildStageAndControls(
+                        context,
+                        constraints,
+                        playback,
+                        colors,
+                        l10n,
+                        isLandscape,
+                        isPanelVisible,
+                      ),
+                    ),
+                    if (isPanelVisible)
+                      MobileBottomPlaylist(available: constraints.maxHeight),
+                  ],
+                );
+              }
+
+              if (isLandscape) {
+                // Mode Paysage couché : Barre latérale à GAUCHE
+                return Row(
+                  children: [
+                    if (isPanelVisible)
+                      const SizedBox(
+                        width: 290,
+                        child: SidePanel(drawer: false),
+                      ),
+                    Expanded(
+                      child: _buildStageAndControls(
+                        context,
+                        constraints,
+                        playback,
+                        colors,
+                        l10n,
+                        isLandscape,
+                        isPanelVisible,
+                      ),
+                    ),
+                  ],
+                );
+              }
+
+              // Mode Portrait debout : Barre latérale EN DESSOUS
               return Column(
                 children: [
                   Expanded(
@@ -573,58 +630,15 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
                       isPanelVisible,
                     ),
                   ),
+                  // Le tiroir prend la part de l'écran que l'utilisateur lui a
+                  // réglée au doigt : la hauteur se mesure sur ce que la scène et
+                  // lui se partagent, et non sur l'écran entier.
                   if (isPanelVisible)
                     MobileBottomPlaylist(available: constraints.maxHeight),
                 ],
               );
-            }
-
-            if (isLandscape) {
-              // Mode Paysage couché : Barre latérale à GAUCHE
-              return Row(
-                children: [
-                  if (isPanelVisible)
-                    const SizedBox(
-                      width: 290,
-                      child: SidePanel(drawer: false),
-                    ),
-                  Expanded(
-                    child: _buildStageAndControls(
-                      context,
-                      constraints,
-                      playback,
-                      colors,
-                      l10n,
-                      isLandscape,
-                      isPanelVisible,
-                    ),
-                  ),
-                ],
-              );
-            }
-
-            // Mode Portrait debout : Barre latérale EN DESSOUS
-            return Column(
-              children: [
-                Expanded(
-                  child: _buildStageAndControls(
-                    context,
-                    constraints,
-                    playback,
-                    colors,
-                    l10n,
-                    isLandscape,
-                    isPanelVisible,
-                  ),
-                ),
-                // Le tiroir prend la part de l'écran que l'utilisateur lui a
-                // réglée au doigt : la hauteur se mesure sur ce que la scène et
-                // lui se partagent, et non sur l'écran entier.
-                if (isPanelVisible)
-                  MobileBottomPlaylist(available: constraints.maxHeight),
-              ],
-            );
-          },
+            },
+          ),
         ),
       ),
     );
@@ -1015,10 +1029,15 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
       ),
       child: Row(
         children: [
+          // Un son continue derrière l'accueil ; le reste se ferme.
           _OverMediaButton(
             icon: Icons.arrow_back_rounded,
-            tooltip: 'Fermer le média',
-            onPressed: () => ref.dispatch(const Stop()),
+            tooltip: playback.soundOnlySession
+                ? AppLocalizations.of(context).playerMinimize
+                : AppLocalizations.of(context).mediaClose,
+            onPressed: () => ref.dispatch(
+              playback.soundOnlySession ? const MinimizePlayer() : const Stop(),
+            ),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -1443,6 +1462,34 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
                         onTap: () {
                           Navigator.of(sheetContext).pop();
                           ref.dispatch(const CycleAbLoop());
+                        },
+                      ),
+
+                      Divider(color: colors.seam),
+
+                      // Créer un fichier audio à partir de la vidéo
+                      // (retour du 21 décembre : le bouton n'était pas trouvé).
+                      if (playback.mediaType == MediaType.video &&
+                          playback.file != null &&
+                          !playback.file!.path.startsWith('http') &&
+                          !isContentUri(playback.file!.path))
+                        ListTile(
+                          leading: Icon(Icons.audio_file_rounded, color: colors.projector),
+                          title: Text(l10n.extractAudioTitle, style: TextStyle(color: colors.screen, fontFamily: OmniaFonts.ui, fontWeight: FontWeight.w600)),
+                          subtitle: Text(l10n.extractAudioHint, style: TextStyle(color: colors.dust, fontSize: 12)),
+                          onTap: () {
+                            Navigator.of(sheetContext).pop();
+                            ref.dispatch(ExtractAudio(playback.file!.path));
+                          },
+                        ),
+
+                      // Fermer le média
+                      ListTile(
+                        leading: Icon(Icons.stop_circle_outlined, color: colors.projector),
+                        title: Text(l10n.mediaClose, style: TextStyle(color: colors.screen, fontFamily: OmniaFonts.ui, fontWeight: FontWeight.w600)),
+                        onTap: () {
+                          Navigator.of(sheetContext).pop();
+                          ref.dispatch(const Stop());
                         },
                       ),
 

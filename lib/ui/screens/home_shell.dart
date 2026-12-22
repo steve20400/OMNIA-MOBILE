@@ -11,6 +11,7 @@ import '../home_navigation.dart';
 import '../settings/settings_screen.dart';
 import '../theme/omnia_theme.dart';
 import '../widgets/home_menu_button.dart';
+import '../widgets/now_playing_bar.dart';
 import '../widgets/omnia_connect_modal.dart';
 import '../widgets/omnia_wordmark.dart';
 import '../widgets/overlay_permission_dialog.dart';
@@ -111,7 +112,15 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           ],
         ),
       ),
-      bottomNavigationBar: _ShellNavigation(section: section),
+      // Le son qui continue, au-dessus des onglets : rien tant que le lecteur
+      // n'est pas réduit.
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const NowPlayingBar(),
+          _ShellNavigation(section: section),
+        ],
+      ),
     );
   }
 }

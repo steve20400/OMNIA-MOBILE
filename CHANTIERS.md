@@ -291,6 +291,38 @@ Retour du 21 décembre : plus de grand « O » devant le nom, seulement
       que soit la version ; ils affichent désormais la vraie
 - [ ] À confirmer à l'œil
 
+
+### T.12 — Mobile : un son continue derrière l'accueil
+
+Retour du 21 décembre : une vidéo écoutée sans l'image doit se comporter
+comme un son. Le retour mène à la page précédente, le son continue, et un
+cadre dit ce qui joue ; un toucher y ramène.
+
+- [x] Un son, ou une vidéo écoutée sans l'image : le retour d'Android et la
+      flèche ← en haut de la lecture réduisent le lecteur. L'accueil
+      revient, le son continue
+- [x] Un bandeau « en cours de lecture » au-dessus des onglets : titre,
+      progression, lecture/pause et fermer. Un toucher ramène à la lecture.
+      Ouvrir un autre fichier ou fermer le média rend le lecteur en grand.
+      Tout passe par le bus : MinimizePlayer, RestorePlayer
+- [x] Une vidéo avec son image, un document, une photo : rien ne change
+- [x] Menu ⋮ de la lecture : « Créer un fichier audio » sur une vidéo — le
+      bouton d'extraction n'avait pas été trouvé — et « Fermer le média ».
+      Sur le bureau, c'est le clic droit sur la vidéo → « Extraire le son »
+- [ ] À confirmer au test
+
+### T.13 — Mobile : la carte SD n'apparaissait pas
+
+Retour du 18 décembre : la mémoire interne apparaissait, pas la carte SD.
+
+- [x] OMNIA demandait les stockages au seul gestionnaire de volumes
+      d'Android, que certains téléphones renseignent mal. Il les cherche
+      aussi par le dossier propre à l'application sur chaque volume
+      externe, que donne Android sans permission, et par les volumes que
+      connaît le magasin de médias
+- [ ] À confirmer au test : si la carte n'apparaît toujours pas, dire où
+      on la cherche (onglet Dossiers, accueil…) et le modèle du téléphone
+
 ---
 
 ## S. Retours du 23 novembre — avant la mise en ligne

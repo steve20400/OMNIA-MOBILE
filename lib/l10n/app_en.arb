@@ -492,5 +492,12 @@
   "playbackActionPause": "Pause",
   "playbackActionPrevious": "Previous",
   "playbackActionNext": "Next",
-  "playbackActionClose": "Close"
+  "playbackActionClose": "Close",
+  "nowPlayingResume": "Back to playback",
+  "nowPlayingPlaying": "Playing",
+  "nowPlayingPaused": "Paused",
+  "playerMinimize": "Back to home, sound keeps playing",
+  "mediaClose": "Close media",
+  "extractAudioTitle": "Create an audio file",
+  "extractAudioHint": "The video's sound in a new file; the video stays untouched."
 }

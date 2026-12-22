@@ -591,6 +591,43 @@ class MainActivity: FlutterActivity() {
         } catch (e: Exception) {
             Log.w("OMNIA", "Liste des volumes de stockage indisponible : $e")
         }
+        // Retour du 18 décembre : la mémoire interne apparaissait, pas la carte
+        // SD. Certains téléphones ne la rapportent pas par StorageManager.
+        // Chaque volume externe a pourtant un dossier propre à l'application
+        // (« <volume>/Android/data/<paquet>/files »), qu'Android donne sans
+        // permission : sa racine est celle du volume.
+        try {
+            val primary = Environment.getExternalStorageDirectory().path
+            for (dir in getExternalFilesDirs(null)) {
+                val path = dir?.path ?: continue
+                val marker = path.indexOf("/Android/data/")
+                if (marker <= 0) continue
+                val root = path.substring(0, marker)
+                if (root == primary || !seen.add(root)) continue
+                volumes.add(mapOf("path" to root, "label" to "", "removable" to true))
+            }
+        } catch (e: Exception) {
+            Log.w("OMNIA", "Dossiers externes de l'application indisponibles : $e")
+        }
+        // Et les volumes que le magasin de médias connaît (Android 10 et plus) :
+        // leur nom est celui du dossier sous « /storage ».
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            try {
+                for (name in MediaStore.getExternalVolumeNames(this)) {
+                    if (name == MediaStore.VOLUME_EXTERNAL_PRIMARY) continue
+                    val candidates = listOf(name, name.uppercase())
+                    for (candidate in candidates) {
+                        val root = File("/storage", candidate)
+                        if (root.isDirectory && seen.add(root.path)) {
+                            volumes.add(mapOf("path" to root.path, "label" to "", "removable" to true))
+                            break
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                Log.w("OMNIA", "Volumes du magasin de médias indisponibles : $e")
+            }
+        }
         return volumes
     }
 

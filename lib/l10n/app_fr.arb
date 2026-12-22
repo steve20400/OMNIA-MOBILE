@@ -492,5 +492,12 @@
   "playbackActionPause": "Pause",
   "playbackActionPrevious": "Précédent",
   "playbackActionNext": "Suivant",
-  "playbackActionClose": "Fermer"
+  "playbackActionClose": "Fermer",
+  "nowPlayingResume": "Revenir à la lecture",
+  "nowPlayingPlaying": "En lecture",
+  "nowPlayingPaused": "En pause",
+  "playerMinimize": "Revenir à l'accueil, le son continue",
+  "mediaClose": "Fermer le média",
+  "extractAudioTitle": "Créer un fichier audio",
+  "extractAudioHint": "Le son de la vidéo dans un nouveau fichier ; la vidéo reste intacte."
 }

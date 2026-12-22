@@ -2059,6 +2059,48 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Fermer'**
   String get playbackActionClose;
+
+  /// No description provided for @nowPlayingResume.
+  ///
+  /// In fr, this message translates to:
+  /// **'Revenir à la lecture'**
+  String get nowPlayingResume;
+
+  /// No description provided for @nowPlayingPlaying.
+  ///
+  /// In fr, this message translates to:
+  /// **'En lecture'**
+  String get nowPlayingPlaying;
+
+  /// No description provided for @nowPlayingPaused.
+  ///
+  /// In fr, this message translates to:
+  /// **'En pause'**
+  String get nowPlayingPaused;
+
+  /// No description provided for @playerMinimize.
+  ///
+  /// In fr, this message translates to:
+  /// **'Revenir à l\'accueil, le son continue'**
+  String get playerMinimize;
+
+  /// No description provided for @mediaClose.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fermer le média'**
+  String get mediaClose;
+
+  /// No description provided for @extractAudioTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Créer un fichier audio'**
+  String get extractAudioTitle;
+
+  /// No description provided for @extractAudioHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le son de la vidéo dans un nouveau fichier ; la vidéo reste intacte.'**
+  String get extractAudioHint;
 }
 
 class _AppLocalizationsDelegate

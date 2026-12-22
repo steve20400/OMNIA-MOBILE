@@ -90,6 +90,8 @@ void main() {
       ToggleEqualizer(),
       ToggleMiniPlayer(),
       ToggleAudioOnly(),
+      MinimizePlayer(),
+      RestorePlayer(),
       // Phase 6
       ClearRecentFiles(),
       ClearResumePositions(),

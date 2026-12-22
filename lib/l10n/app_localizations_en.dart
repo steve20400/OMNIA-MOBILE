@@ -1076,4 +1076,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playbackActionClose => 'Close';
+
+  @override
+  String get nowPlayingResume => 'Back to playback';
+
+  @override
+  String get nowPlayingPlaying => 'Playing';
+
+  @override
+  String get nowPlayingPaused => 'Paused';
+
+  @override
+  String get playerMinimize => 'Back to home, sound keeps playing';
+
+  @override
+  String get mediaClose => 'Close media';
+
+  @override
+  String get extractAudioTitle => 'Create an audio file';
+
+  @override
+  String get extractAudioHint =>
+      'The video\'s sound in a new file; the video stays untouched.';
 }

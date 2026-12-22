@@ -144,6 +144,8 @@ sealed class PlayerCommand {
       'setEqualizerPreset' => SetEqualizerPreset(_string(json, 'preset')),
       'toggleEqualizer' => const ToggleEqualizer(),
       'toggleAudioOnly' => const ToggleAudioOnly(),
+      'minimizePlayer' => const MinimizePlayer(),
+      'restorePlayer' => const RestorePlayer(),
       'toggleMiniPlayer' => const ToggleMiniPlayer(),
       _ => throw FormatException('Commande inconnue : $type'),
     };
@@ -911,6 +913,21 @@ final class ToggleAudioOnly extends PlayerCommand {
   const ToggleAudioOnly();
   @override
   String get type => 'toggleAudioOnly';
+}
+
+/// Réduit le lecteur derrière l'accueil : un son — ou une vidéo écoutée sans
+/// l'image — continue, et un bandeau dit ce qui joue.
+final class MinimizePlayer extends PlayerCommand {
+  const MinimizePlayer();
+  @override
+  String get type => 'minimizePlayer';
+}
+
+/// Ramène le lecteur réduit à l'écran.
+final class RestorePlayer extends PlayerCommand {
+  const RestorePlayer();
+  @override
+  String get type => 'restorePlayer';
 }
 
 // --- Fenêtre ---------------------------------------------------------------
