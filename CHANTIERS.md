@@ -119,19 +119,32 @@ lecture technique des licences, à confirmer si l'enjeu commercial grandit.
 - [x] **Aucune mention des bibliothèques tierces** n'accompagne les
       applications : ni texte des licences LGPL/GPL, ni avis « utilise mpv
       et FFmpeg », ni lien vers leurs sources. La LGPL le demande
-- [ ] **Décisions de Steve**, rien n'est changé sans elles :
-      1. Windows : passer à une libmpv LGPL (en la construisant nous-mêmes
-         dans la CI avec la configuration actuelle de media_kit, ou en
-         prenant un build « lgpl » publié), ou publier OMNIA sous GPL — les
-         dépôts sont déjà publics —, ou assumer le risque
-      2. LICENSE : ajouter l'exception pour les bibliothèques LGPL
-      3. Ajouter un écran « Licences » (Paramètres → À propos) avec les
-         textes, et l'adresse des sources de mpv et FFmpeg utilisées
-- [ ] Ma recommandation, donnée le 17 décembre à la demande de Steve :
-      **passer Windows à une libmpv LGPL**, avec l'exception dans LICENSE
-      et l'écran « Licences ». OMNIA reste « Tous droits réservés », et
-      Windows se met dans la situation déjà conforme d'Android. En attente
-      de son accord
+- [x] **Décision de Steve (17 décembre) : le choix A** — passer Windows à
+      une libmpv LGPL, avec l'exception dans LICENSE et l'écran « Licences ».
+      OMNIA reste « Tous droits réservés »
+- [x] Windows : libmpv construite sous LGPL par zhongfly/mpv-winbuild
+      (variante « lgpl ») — mpv au commit `af4a2cd749`, FFmpeg `43ba63865`.
+      Ce dépôt ne garde ses versions que deux semaines : la CI la recopie
+      une fois pour toutes, avec les sources de mpv et de FFmpeg, dans la
+      pré-version `libmpv-lgpl-20261222` du dépôt bureau, d'où la
+      compilation la télécharge (empreinte SHA-256 vérifiée). La pré-version
+      n'est jamais « la dernière » : la mise à jour intégrée ne la voit pas
+- [x] Elle est complète : la libmpv d'avant, réduite, ne lisait pas les
+      images brutes et n'avait ni amplificateur ni limiteur (voir T.9). Le
+      lancement réel de Windows lit désormais aussi une vidéo, et compte les
+      couleurs à l'écran pour vérifier que l'image s'affiche
+- [x] LICENSE (bureau et mobile) : les interdictions ne s'appliquent pas aux
+      bibliothèques tierces ; celles sous LGPL peuvent être modifiées et
+      remplacées, et l'ingénierie inverse est permise dans la seule mesure
+      nécessaire pour déboguer ces modifications
+- [x] THIRD_PARTY_NOTICES.md (bureau et mobile) et Paramètres → Licences :
+      chaque bibliothèque, sa licence, l'adresse de son code source ; les
+      paquets Dart y figurent d'eux-mêmes
+- [ ] Linux : toujours la libmpv du système (zone grise ci-dessus)
+- [ ] Pour être irréprochable : joindre aussi les sources de chaque
+      dépendance LGPL contenue dans libmpv (libplacebo, fribidi…), et le
+      texte intégral des licences dans l'application — pour l'instant, des
+      liens vers gnu.org et les textes joints aux archives de sources
 
 ### T.5 — Extraire le son d'une vidéo
 
@@ -242,10 +255,41 @@ VLC, et dès 130 % le son grésillait, alors que VLC reste propre à 200 %.
       mpv écrit ce qu'il ferait entendre, et l'on mesure ×8 à 200 %, ×3,4 à
       150 %, aucun échantillon saturé sur un son fort à 200 %, et un son
       intact jusqu'à 100 %
+- [x] **Windows, trouvé par la CI le 17 décembre** : la libmpv d'alors,
+      réduite, n'avait ni l'amplificateur ni le limiteur de FFmpeg. Au-delà
+      de 100 %, le moteur ne jouait plus rien (v0.1.254). Corrigé par la
+      libmpv LGPL complète (T.4) ; la vérification sous Windows est
+      désormais bloquante : une version qui n'y arrive pas n'est pas publiée
 - [ ] À confirmer à l'oreille, avec les mêmes vidéos que dans VLC
 - [ ] Mobile : sa libmpv (Android) n'embarque ni amplificateur ni limiteur
       de FFmpeg. Il garde la courbe adoucie de R.5 ; à revoir si le même
       écart se fait entendre sur le téléphone
+
+### T.10 — Bureau : fermer OMNIA en plein écran
+
+Retour du 22 décembre : en plein écran, la barre de titre disparaît, et
+avec elle le bouton de fermeture ; il fallait repasser en fenêtre ou en
+mini-lecteur pour fermer l'application.
+
+- [x] En plein écran, deux boutons en haut à droite : quitter le plein
+      écran, et fermer OMNIA (même chemin que la barre de titre : un
+      document modifié demande d'abord s'il faut l'enregistrer). Ils
+      suivent les contrôles : visibles au moindre mouvement, effacés
+      pendant le film
+- [ ] À confirmer au test
+
+### T.11 — La marque OMNIA
+
+Retour du 21 décembre : plus de grand « O » devant le nom, seulement
+« OMNIA », soigné, sur le bureau comme sur le mobile.
+
+- [x] Une même marque pour les deux : capitales larges et espacées, dans la
+      police de l'interface à sa graisse pleine, que la lumière du
+      projecteur traverse jusqu'au « A » ambré. En-tête de l'accueil mobile
+      (sans le carré « O »), écrans de démarrage, barre de titre du bureau
+- [x] Au passage : les paramètres du mobile affichaient « v0.1.0 » quelle
+      que soit la version ; ils affichent désormais la vraie
+- [ ] À confirmer à l'œil
 
 ---
 

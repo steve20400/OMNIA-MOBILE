@@ -18,7 +18,7 @@ void main() {
     // Premier rendu : présence du titre OMNIA et du sous-titre
     await tester.pump(const Duration(milliseconds: 200));
 
-    expect(find.text('O M N I A'), findsOneWidget);
+    expect(find.text('OMNIA'), findsOneWidget);
     expect(find.text('LECTEUR UNIVERSEL'), findsOneWidget);
 
     // Un tap permet de passer immédiatement à l'écran cible

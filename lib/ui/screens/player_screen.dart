@@ -31,6 +31,7 @@ import '../widgets/image_bar.dart';
 import '../widgets/mobile_bottom_playlist.dart';
 import '../widgets/omnia_connect_modal.dart';
 import '../widgets/omnia_icon_button.dart';
+import '../widgets/omnia_wordmark.dart';
 import '../widgets/overlay_permission_dialog.dart';
 import '../widgets/side_panel.dart';
 import '../widgets/stage.dart';
@@ -968,36 +969,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
         ),
         child: Row(
           children: [
-            Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: colors.projector,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Center(
-                child: Text(
-                  'O',
-                  style: TextStyle(
-                    fontFamily: OmniaFonts.ui,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 20,
-                    color: colors.velvet,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Text(
-              'OMNIA',
-              style: TextStyle(
-                fontFamily: OmniaFonts.ui,
-                fontWeight: FontWeight.bold,
-                fontSize: 18,
-                color: colors.screen,
-                letterSpacing: 2,
-              ),
-            ),
+            const OmniaWordmark(size: 18),
             const Spacer(),
             OmniaIconButton(
               icon: Icons.wifi_tethering_rounded,

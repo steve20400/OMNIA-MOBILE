@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/utils/content_uri.dart';
 import '../theme/omnia_theme.dart';
+import '../widgets/omnia_wordmark.dart';
 import 'player_screen.dart';
 
 /// Écran d'animation de chargement / démarrage (Splash Screen) d'OMNIA.
@@ -241,19 +242,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                   ),
                   const SizedBox(height: 28),
 
-                  // Titre OMNIA
+                  // La marque OMNIA
                   FadeTransition(
                     opacity: _logoFade,
-                    child: Text(
-                      'O M N I A',
-                      style: TextStyle(
-                        fontFamily: OmniaFonts.ui,
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 10,
-                        color: colors.screen,
-                      ),
-                    ),
+                    child: const OmniaWordmark(size: 24),
                   ),
                   const SizedBox(height: 8),
 

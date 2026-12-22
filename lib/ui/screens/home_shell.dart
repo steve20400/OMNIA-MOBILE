@@ -12,6 +12,7 @@ import '../settings/settings_screen.dart';
 import '../theme/omnia_theme.dart';
 import '../widgets/home_menu_button.dart';
 import '../widgets/omnia_connect_modal.dart';
+import '../widgets/omnia_wordmark.dart';
 import '../widgets/overlay_permission_dialog.dart';
 import 'folders_tab.dart';
 import 'home_screen.dart';
@@ -144,37 +145,24 @@ class _ShellTopBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: colors.projector,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Center(
-              child: Text(
-                'O',
-                style: TextStyle(
-                  fontFamily: OmniaFonts.ui,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 20,
-                  color: colors.velvet,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: OmniaMetrics.space3),
+          // Retour du 21 décembre : plus de grand « O » devant le nom. Sur
+          // l'accueil, la marque seule ; ailleurs, le nom de l'onglet.
           Expanded(
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: type.bodyStrong.copyWith(
-                color: colors.screen,
-                fontSize: 18,
-                letterSpacing: section == HomeSection.home ? 2 : 0.2,
-              ),
-            ),
+            child: section == HomeSection.home
+                ? const Align(
+                    alignment: Alignment.centerLeft,
+                    child: OmniaWordmark(size: 19),
+                  )
+                : Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: type.bodyStrong.copyWith(
+                      color: colors.screen,
+                      fontSize: 18,
+                      letterSpacing: 0.2,
+                    ),
+                  ),
           ),
           const HomeMenuButton(),
         ],

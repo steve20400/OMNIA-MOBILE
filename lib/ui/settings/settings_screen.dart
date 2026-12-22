@@ -19,6 +19,7 @@ import '../../core/utils/connect_mode.dart';
 import '../../core/utils/screenshot_naming.dart';
 import '../../core/utils/time_format.dart';
 import '../../l10n/app_localizations.dart';
+import '../licenses.dart';
 import '../recent_files.dart';
 import '../theme/omnia_theme.dart';
 import '../widgets/connect_mode_notice.dart';
@@ -563,6 +564,9 @@ class _GeneralSection extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final p = ref.watch(preferencesProvider);
     final endMode = ref.watch(playbackStateProvider.select((s) => s.endMode));
+    // Version réellement compilée (la CI la passe en --dart-define) : les
+    // lignes ci-dessous affichaient « v0.1.0 » quelle que soit la version.
+    final version = ref.watch(updateServiceProvider).currentVersion;
 
     return Column(
       children: [
@@ -754,9 +758,9 @@ class _GeneralSection extends ConsumerWidget {
         const SettingDivider(),
         SettingRow(
           title: 'Version & Mises à jour en place',
-          hint: 'OMNIA Mobile v0.1.0 • Mise à jour directe sans désinstallation préalable (vos préférences et historique sont préservés)',
+          hint: 'OMNIA Mobile v$version • Mise à jour directe sans désinstallation préalable (vos préférences et historique sont préservés)',
           control: OmniaButton(
-            label: 'À jour (v0.1.0)',
+            label: 'À jour (v$version)',
             icon: Icons.check_circle_outline_rounded,
             onPressed: () {
               showDialog<void>(
@@ -768,7 +772,7 @@ class _GeneralSection extends ConsumerWidget {
                     children: [
                       Icon(Icons.system_update_alt_rounded, color: context.colors.projector),
                       const SizedBox(width: 10),
-                      Text('OMNIA Mobile v0.1.0', style: TextStyle(color: context.colors.screen)),
+                      Text('OMNIA Mobile v$version', style: TextStyle(color: context.colors.screen)),
                     ],
                   ),
                   content: Text(
@@ -786,6 +790,18 @@ class _GeneralSection extends ConsumerWidget {
                 ),
               );
             },
+          ),
+        ),
+        const SettingDivider(),
+        // Les bibliothèques tierces et leurs licences : mpv et FFmpeg sous
+        // LGPL, avec l'adresse de leur code source (CHANTIERS T.4).
+        SettingRow(
+          title: 'Licences',
+          hint: 'OMNIA utilise mpv, FFmpeg et d’autres bibliothèques, chacune sous sa propre licence.',
+          control: OmniaButton(
+            label: 'Voir les licences',
+            icon: Icons.article_outlined,
+            onPressed: () => showOmniaLicenses(context, version: version),
           ),
         ),
       ],
@@ -1744,7 +1760,7 @@ class _NetworkSectionState extends ConsumerState<_NetworkSection> {
       children: [
         SettingRow(
           title: 'Version de l\'application',
-          hint: 'OMNIA Mobile v0.1.0 (Production Android/iOS)',
+          hint: 'OMNIA Mobile v${ref.watch(updateServiceProvider).currentVersion}',
           control: _status == UpdateStatus.checking
               ? const SizedBox(
                   width: 24,

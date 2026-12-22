@@ -16,3 +16,26 @@ Any unauthorized reproduction, modification, distribution, reverse engineering,
 commercial exploitation, or inclusion in other software projects, in whole or
 in part, without prior written permission from the copyright holder, is strictly
 prohibited.
+
+==============================================================================
+
+Bibliothèques tierces / Third-party libraries
+
+OMNIA utilise des bibliothèques tierces, chacune sous sa propre licence : voir
+THIRD_PARTY_NOTICES.md et l'écran « Licences » de l'application (Paramètres).
+Les interdictions ci-dessus ne s'appliquent pas à ces bibliothèques. En
+particulier, les bibliothèques distribuées sous la GNU Lesser General Public
+License (LGPL) — notamment libmpv et FFmpeg — peuvent être modifiées et
+remplacées par l'utilisateur selon les termes de cette licence, et l'ingénierie
+inverse d'OMNIA est permise dans la seule mesure nécessaire pour déboguer de
+telles modifications. Le code propre d'OMNIA reste soumis aux conditions
+ci-dessus.
+
+OMNIA uses third-party libraries, each under its own license: see
+THIRD_PARTY_NOTICES.md and the "Licenses" screen of the application
+(Settings). The restrictions above do not apply to those libraries. In
+particular, libraries distributed under the GNU Lesser General Public License
+(LGPL) — including libmpv and FFmpeg — may be modified and replaced by the user
+under the terms of that license, and reverse engineering of OMNIA is permitted
+solely to the extent necessary for debugging such modifications. OMNIA's own
+code remains subject to the terms above.
