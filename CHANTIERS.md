@@ -323,6 +323,42 @@ Retour du 18 décembre : la mémoire interne apparaissait, pas la carte SD.
 - [ ] À confirmer au test : si la carte n'apparaît toujours pas, dire où
       on la cherche (onglet Dossiers, accueil…) et le modèle du téléphone
 
+
+### T.14 — Ce qui manquait encore, de la liste du 22 décembre
+
+Steve a transmis une liste de fonctions qui « font la différence ». Faites
+celles qui ne mettent rien d'existant en danger :
+
+- [x] **Minuterie de sommeil** (bureau et mobile) : une pause dans 15, 30,
+      45, 60, 90 ou 120 minutes, ou à la fin du fichier, sans enchaîner.
+      Bureau : clic droit sur la scène ; mobile : menu ⋮ de la lecture.
+      Commande SetSleepTimer, sur le bus
+- [x] **Touches média du clavier** : « piste suivante » et « piste
+      précédente » s'ajoutent à « lecture/pause », qui marchait déjà
+- [x] **Télécommande** : une petite vibration à chaque bouton, pour piloter
+      le PC sans regarder l'écran
+- [x] **Confidentialité** : PRIVACY.md à la racine des deux dépôts — l'adresse
+      à donner aux boutiques —, et le même texte dans Paramètres →
+      Confidentialité, lisible sans connexion
+- [x] **Signaler un problème** (Paramètres) : un rapport à copier, avec la
+      version et le système, rien de personnel, et l'adresse où le déposer
+- [x] **Permissions au bon moment** : la caméra n'est plus demandée au
+      premier lancement, seulement au moment de scanner un QR code ; la
+      permission du micro, déclarée mais jamais utilisée, est retirée
+- [x] Déjà là : lecture en arrière-plan et contrôles sur l'écran verrouillé
+      (T.5), gestes du lecteur mobile (glisser pour avancer, luminosité à
+      gauche, volume à droite, double toucher ±10 s), écran allumé pendant
+      la vidéo seulement (T.8), un APK par architecture, vérification de
+      nouvelle version
+- [ ] Plus tard, à décider avec Steve (risque ou temps) : contrôles média du
+      système hors de la fenêtre (Windows et le menu son d'Ubuntu),
+      reconnexion automatique au dernier PC, transferts qui reprennent après
+      une coupure, boutons de volume du téléphone vers le PC, palette de
+      commandes (Ctrl+K), réglages mémorisés par fichier, accueil du premier
+      lancement, conversion vers MP3/Opus (il faudrait un encodeur ; OMNIA
+      recopie le son tel quel)
+- [ ] À confirmer au test
+
 ---
 
 ## S. Retours du 23 novembre — avant la mise en ligne
@@ -473,13 +509,10 @@ modes de projection.
       compilée sur 22.04, les couvrirait
 - [ ] Relire le reste du code à la recherche de failles et de bugs non vus
 - [x] La cause de chaque extrait raté remonte désormais en annotation
-- [ ] **Extraits sous Windows : impossibles avec la libmpv actuelle.** La
-      libmpv réduite que fournit media_kit pour Windows refuse la commande
-      `dump-cache` qui écrit l'extrait, et ne lit pas non plus le format de
-      test y4m. Il faut une libmpv Windows complète — ce qui rejoint la
-      décision en attente sur sa licence (GPL probable). En attendant,
-      le message d'OMNIA le dit (« pas encore disponibles sous Windows »)
-      au lieu d'accuser la lecture ou le dossier
+- [x] **Extraits sous Windows : ils fonctionnent** depuis la libmpv LGPL
+      complète (T.4) — CI du 22 décembre, étape « Extrait écrit par
+      libmpv » au vert sous Windows pour la première fois. Le message
+      « pas encore disponibles sous Windows » est retiré
 - [x] Extraits sous Linux : **ils fonctionnent** avec le vrai moteur
       (extrait écrit, lisible, sans fichier de travail laissé, cache
       rendu). La CI du 24 novembre a relevé deux défauts, corrigés : en

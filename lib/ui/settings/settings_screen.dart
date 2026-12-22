@@ -19,6 +19,7 @@ import '../../core/utils/connect_mode.dart';
 import '../../core/utils/screenshot_naming.dart';
 import '../../core/utils/time_format.dart';
 import '../../l10n/app_localizations.dart';
+import '../about_dialogs.dart';
 import '../licenses.dart';
 import '../recent_files.dart';
 import '../theme/omnia_theme.dart';
@@ -802,6 +803,33 @@ class _GeneralSection extends ConsumerWidget {
             label: 'Voir les licences',
             icon: Icons.article_outlined,
             onPressed: () => showOmniaLicenses(context, version: version),
+          ),
+        ),
+        const SettingDivider(),
+        SettingRow(
+          title: 'Confidentialité',
+          hint: 'OMNIA ne collecte aucune donnée : tout reste sur vos appareils.',
+          control: OmniaButton(
+            label: 'Lire',
+            icon: Icons.shield_outlined,
+            onPressed: () => showPrivacyDialog(context),
+          ),
+        ),
+        const SettingDivider(),
+        // Un rapport à copier, avec la version et le système, sans rien
+        // de personnel : moins d'allers-retours avec les premiers
+        // utilisateurs.
+        SettingRow(
+          title: 'Signaler un problème',
+          hint: 'Un rapport à copier, avec la version et le système — rien de personnel.',
+          control: OmniaButton(
+            label: 'Préparer',
+            icon: Icons.bug_report_outlined,
+            onPressed: () => showReportProblemDialog(
+              context,
+              version: version,
+              issuesUrl: 'https://github.com/steve20400/OMNIA-MOBILE/issues',
+            ),
           ),
         ),
       ],

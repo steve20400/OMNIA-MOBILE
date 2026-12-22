@@ -22,6 +22,7 @@ import '../osd/osd_controller.dart';
 import '../osd/osd_message.dart';
 import '../panel_controller.dart';
 import '../settings/settings_screen.dart';
+import '../sleep_timer_labels.dart';
 import '../theme/omnia_theme.dart';
 import '../widgets/beam_progress_bar.dart';
 import '../widgets/decoder_info_overlay.dart';
@@ -1449,6 +1450,22 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
                         },
                       ),
 
+                      // Minuterie de sommeil : une pause dans un moment, ou à
+                      // la fin du fichier.
+                      if (playback.mediaType.isAv)
+                        ListTile(
+                          leading: Icon(Icons.bedtime_outlined, color: colors.projector),
+                          title: Text(l10n.sleepTimer, style: TextStyle(color: colors.screen, fontFamily: OmniaFonts.ui, fontWeight: FontWeight.w600)),
+                          trailing: Text(
+                            sleepTimerLabel(l10n, playback),
+                            style: TextStyle(color: playback.sleepTimerActive ? colors.projector : colors.dust, fontSize: 13),
+                          ),
+                          onTap: () {
+                            Navigator.of(sheetContext).pop();
+                            _showSleepTimerSelector(context, playback);
+                          },
+                        ),
+
                       // Boucle A-B
                       ListTile(
                         leading: Icon(Icons.repeat_rounded, color: colors.projector),
@@ -1647,6 +1664,57 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
           ),
         );
       },
+    );
+  }
+
+  /// Les choix de la minuterie de sommeil.
+  void _showSleepTimerSelector(BuildContext context, PlaybackState playback) {
+    final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
+    Widget choice(String label, bool selected, PlayerCommand command, BuildContext sheetContext) {
+      return ListTile(
+        title: Text(label, style: TextStyle(color: selected ? colors.projector : colors.screen)),
+        trailing: selected ? Icon(Icons.check_rounded, color: colors.projector) : null,
+        onTap: () {
+          Navigator.of(sheetContext).pop();
+          ref.dispatch(command);
+        },
+      );
+    }
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: colors.curtain,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                child: Row(
+                  children: [
+                    Icon(Icons.bedtime_outlined, color: colors.projector, size: 20),
+                    const SizedBox(width: 10),
+                    Text(
+                      l10n.sleepTimer,
+                      style: TextStyle(fontFamily: OmniaFonts.ui, fontWeight: FontWeight.bold, fontSize: 16, color: colors.screen),
+                    ),
+                  ],
+                ),
+              ),
+              choice(l10n.sleepTimerOff, !playback.sleepTimerActive, const SetSleepTimer(), sheetContext),
+              for (final minutes in sleepTimerChoices)
+                choice('$minutes min', false, SetSleepTimer(minutes: minutes), sheetContext),
+              choice(l10n.sleepTimerEndOfFile, playback.sleepAtEndOfFile, const SetSleepTimer(endOfFile: true), sheetContext),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

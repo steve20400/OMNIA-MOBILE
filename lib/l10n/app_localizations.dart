@@ -2101,6 +2101,42 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Le son de la vidéo dans un nouveau fichier ; la vidéo reste intacte.'**
   String get extractAudioHint;
+
+  /// No description provided for @sleepTimer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Minuterie de sommeil'**
+  String get sleepTimer;
+
+  /// No description provided for @sleepTimerOff.
+  ///
+  /// In fr, this message translates to:
+  /// **'Désactivée'**
+  String get sleepTimerOff;
+
+  /// No description provided for @sleepTimerEndOfFile.
+  ///
+  /// In fr, this message translates to:
+  /// **'À la fin du fichier'**
+  String get sleepTimerEndOfFile;
+
+  /// No description provided for @sleepTimerStopsIn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pause dans'**
+  String get sleepTimerStopsIn;
+
+  /// No description provided for @keyMediaNext.
+  ///
+  /// In fr, this message translates to:
+  /// **'Piste suivante'**
+  String get keyMediaNext;
+
+  /// No description provided for @keyMediaPrevious.
+  ///
+  /// In fr, this message translates to:
+  /// **'Piste précédente'**
+  String get keyMediaPrevious;
 }
 
 class _AppLocalizationsDelegate

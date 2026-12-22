@@ -99,8 +99,14 @@ final Map<ShortcutAction, List<KeyCombo>> defaultBindings = Map.unmodifiable({
     const KeyCombo.character('-'),
   ],
   ShortcutAction.speedReset: [const KeyCombo.character('=')],
-  ShortcutAction.nextFile: [KeyCombo(LogicalKeyboardKey.keyN.keyId)],
-  ShortcutAction.previousFile: [KeyCombo(LogicalKeyboardKey.keyP.keyId)],
+  ShortcutAction.nextFile: [
+    KeyCombo(LogicalKeyboardKey.keyN.keyId),
+    KeyCombo(LogicalKeyboardKey.mediaTrackNext.keyId),
+  ],
+  ShortcutAction.previousFile: [
+    KeyCombo(LogicalKeyboardKey.keyP.keyId),
+    KeyCombo(LogicalKeyboardKey.mediaTrackPrevious.keyId),
+  ],
   ShortcutAction.cycleEndMode: [KeyCombo(LogicalKeyboardKey.keyL.keyId)],
   ShortcutAction.toggleSidePanel: [KeyCombo(LogicalKeyboardKey.tab.keyId)],
   ShortcutAction.screenshot: [KeyCombo(LogicalKeyboardKey.keyS.keyId)],

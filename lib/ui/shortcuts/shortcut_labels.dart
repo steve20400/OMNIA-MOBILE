@@ -50,6 +50,8 @@ String keyName(LogicalKeyboardKey key, AppLocalizations l10n) {
     LogicalKeyboardKey.arrowUp: '↑',
     LogicalKeyboardKey.arrowDown: '↓',
     LogicalKeyboardKey.mediaPlayPause: l10n.keyMediaPlayPause,
+    LogicalKeyboardKey.mediaTrackNext: l10n.keyMediaNext,
+    LogicalKeyboardKey.mediaTrackPrevious: l10n.keyMediaPrevious,
     LogicalKeyboardKey.numpadAdd: l10n.keyNumpad('+'),
     LogicalKeyboardKey.numpadSubtract: l10n.keyNumpad('−'),
     LogicalKeyboardKey.numpadMultiply: l10n.keyNumpad('×'),

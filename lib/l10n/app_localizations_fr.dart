@@ -1103,4 +1103,22 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get extractAudioHint =>
       'Le son de la vidéo dans un nouveau fichier ; la vidéo reste intacte.';
+
+  @override
+  String get sleepTimer => 'Minuterie de sommeil';
+
+  @override
+  String get sleepTimerOff => 'Désactivée';
+
+  @override
+  String get sleepTimerEndOfFile => 'À la fin du fichier';
+
+  @override
+  String get sleepTimerStopsIn => 'Pause dans';
+
+  @override
+  String get keyMediaNext => 'Piste suivante';
+
+  @override
+  String get keyMediaPrevious => 'Piste précédente';
 }

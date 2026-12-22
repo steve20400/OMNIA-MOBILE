@@ -143,7 +143,11 @@ class MainActivity: FlutterActivity() {
         super.onDestroy()
     }
 
-    private fun requestStartupPermissions() {
+    // Les médias au démarrage : sans eux, OMNIA n'a rien à montrer. La
+    // caméra, elle, n'est demandée qu'au moment de scanner un QR code
+    // ([withCamera]) : la réclamer au premier lancement surprenait, pour un
+    // lecteur vidéo.
+    private fun requestStartupPermissions(withCamera: Boolean = false) {
         val permissionsToRequest = mutableListOf<String>()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) { // Android 13+
@@ -162,7 +166,9 @@ class MainActivity: FlutterActivity() {
             }
         }
 
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+        if (withCamera &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED
+        ) {
             permissionsToRequest.add(Manifest.permission.CAMERA)
         }
 
@@ -1544,7 +1550,7 @@ class MainActivity: FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, PERMISSION_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "requestPermissions" -> {
-                    requestStartupPermissions()
+                    requestStartupPermissions(withCamera = call.argument<Boolean>("camera") == true)
                     result.success(true)
                 }
                 "openOverlaySettings" -> {

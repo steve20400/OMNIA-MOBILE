@@ -20,6 +20,13 @@ import 'omnia_button.dart';
 import 'omnia_icon_button.dart';
 import 'omnia_qr_code.dart';
 
+/// Une touche de la télécommande : une petite vibration, pour piloter le PC
+/// sans regarder l'écran, puis la commande.
+void _pressRemote(OmniaConnectClient client, PlayerCommand command) {
+  unawaited(HapticFeedback.selectionClick());
+  client.sendCommand(command);
+}
+
 enum _ConnectTab { share, remote }
 
 /// Dialogue interactif d'appairage, de télécommande et de projection OMNIA Connect (Zero-Internet).
@@ -576,7 +583,8 @@ class _OmniaConnectModalState extends ConsumerState<OmniaConnectModal> {
             onPressed: () async {
               try {
                 const channel = MethodChannel('dev.omnia.mobile/permissions');
-                await channel.invokeMethod('requestPermissions');
+                // La caméra n'est demandée qu'ici, au moment de scanner.
+                await channel.invokeMethod('requestPermissions', {'camera': true});
               } catch (_) {}
               if (mounted) {
                 setState(() => _isScanning = true);
@@ -721,29 +729,29 @@ class _OmniaConnectModalState extends ConsumerState<OmniaConnectModal> {
                 OmniaIconButton(
                   icon: Icons.replay_10_rounded,
                   tooltip: 'Recul 10s',
-                  onPressed: () => service.client.sendCommand(const SeekRelative(-10)),
+                  onPressed: () => _pressRemote(service.client, const SeekRelative(-10)),
                 ),
                 OmniaIconButton(
                   icon: Icons.skip_previous_rounded,
                   tooltip: 'Précédent',
-                  onPressed: () => service.client.sendCommand(const PreviousFile()),
+                  onPressed: () => _pressRemote(service.client, const PreviousFile()),
                 ),
                 OmniaIconButton(
                   icon: isPlaying ? Icons.pause_circle_filled_rounded : Icons.play_circle_filled_rounded,
                   size: 52,
                   iconSize: 42,
                   active: true,
-                  onPressed: () => service.client.sendCommand(const TogglePlay()),
+                  onPressed: () => _pressRemote(service.client, const TogglePlay()),
                 ),
                 OmniaIconButton(
                   icon: Icons.skip_next_rounded,
                   tooltip: 'Suivant',
-                  onPressed: () => service.client.sendCommand(const NextFile()),
+                  onPressed: () => _pressRemote(service.client, const NextFile()),
                 ),
                 OmniaIconButton(
                   icon: Icons.forward_10_rounded,
                   tooltip: 'Avance 10s',
-                  onPressed: () => service.client.sendCommand(const SeekRelative(10)),
+                  onPressed: () => _pressRemote(service.client, const SeekRelative(10)),
                 ),
               ],
             ),
@@ -754,13 +762,13 @@ class _OmniaConnectModalState extends ConsumerState<OmniaConnectModal> {
                 OmniaIconButton(
                   icon: Icons.volume_down_rounded,
                   tooltip: 'Volume -',
-                  onPressed: () => service.client.sendCommand(const VolumeRelative(-5)),
+                  onPressed: () => _pressRemote(service.client, const VolumeRelative(-5)),
                 ),
                 const SizedBox(width: 24),
                 OmniaIconButton(
                   icon: Icons.volume_up_rounded,
                   tooltip: 'Volume +',
-                  onPressed: () => service.client.sendCommand(const VolumeRelative(5)),
+                  onPressed: () => _pressRemote(service.client, const VolumeRelative(5)),
                 ),
               ],
             ),

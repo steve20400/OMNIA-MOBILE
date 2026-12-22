@@ -499,5 +499,11 @@
   "playerMinimize": "Revenir à l'accueil, le son continue",
   "mediaClose": "Fermer le média",
   "extractAudioTitle": "Créer un fichier audio",
-  "extractAudioHint": "Le son de la vidéo dans un nouveau fichier ; la vidéo reste intacte."
+  "extractAudioHint": "Le son de la vidéo dans un nouveau fichier ; la vidéo reste intacte.",
+  "sleepTimer": "Minuterie de sommeil",
+  "sleepTimerOff": "Désactivée",
+  "sleepTimerEndOfFile": "À la fin du fichier",
+  "sleepTimerStopsIn": "Pause dans",
+  "keyMediaNext": "Piste suivante",
+  "keyMediaPrevious": "Piste précédente"
 }

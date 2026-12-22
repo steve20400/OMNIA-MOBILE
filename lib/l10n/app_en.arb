@@ -499,5 +499,11 @@
   "playerMinimize": "Back to home, sound keeps playing",
   "mediaClose": "Close media",
   "extractAudioTitle": "Create an audio file",
-  "extractAudioHint": "The video's sound in a new file; the video stays untouched."
+  "extractAudioHint": "The video's sound in a new file; the video stays untouched.",
+  "sleepTimer": "Sleep timer",
+  "sleepTimerOff": "Off",
+  "sleepTimerEndOfFile": "At the end of the file",
+  "sleepTimerStopsIn": "Pauses in",
+  "keyMediaNext": "Next track",
+  "keyMediaPrevious": "Previous track"
 }

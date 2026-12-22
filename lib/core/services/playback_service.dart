@@ -636,6 +636,8 @@ class PlaybackService implements PlaybackStateSink {
         await _takeScreenshot();
       case ToggleRecording():
         await (_state.recording ? _stopRecording() : _startRecording());
+      case SetSleepTimer(:final minutes, :final endOfFile):
+        _setSleepTimer(minutes: minutes, endOfFile: endOfFile);
       case ToggleMiniPlayer():
         await _setMiniPlayer(!_state.miniPlayer);
       case SetVolume() || VolumeRelative() || ToggleMute() when _active == null:
@@ -1255,8 +1257,40 @@ class PlaybackService implements PlaybackStateSink {
     });
   }
 
+  /// Minuterie de sommeil en minutes, `null` quand elle n'est pas réglée.
+  Timer? _sleepTimer;
+
+  /// Règle la minuterie de sommeil : une pause dans [minutes] minutes, ou à
+  /// la fin du fichier en cours ; ni l'un ni l'autre la désactive.
+  void _setSleepTimer({required int minutes, required bool endOfFile}) {
+    _sleepTimer?.cancel();
+    _sleepTimer = null;
+    if (minutes > 0) {
+      final delay = Duration(minutes: minutes);
+      _sleepTimer = Timer(delay, () => unawaited(_sleepNow()));
+      update(
+        (st) => st.copyWith(sleepTimerEnd: DateTime.now().add(delay), sleepAtEndOfFile: false),
+      );
+      return;
+    }
+    update((st) => st.copyWith(clearSleepTimer: true, sleepAtEndOfFile: endOfFile));
+  }
+
+  /// L'heure est venue : la lecture se met en pause, et la minuterie s'éteint.
+  Future<void> _sleepNow() async {
+    _sleepTimer = null;
+    update((st) => st.copyWith(clearSleepTimer: true));
+    if (_state.isPlaying) await _active?.handle(const Pause());
+  }
+
   Future<void> _handleEndOfPlayback() async {
     await _stopRecording();
+    // Minuterie « à la fin du fichier » : on s'arrête là, sans enchaîner, et
+    // elle ne sert qu'une fois.
+    if (_state.sleepAtEndOfFile) {
+      update((st) => st.copyWith(sleepAtEndOfFile: false));
+      return;
+    }
     final mode = _state.endMode;
     final next = playlist.nextForEndMode(mode);
 
@@ -1469,6 +1503,7 @@ class PlaybackService implements PlaybackStateSink {
   /// Libère ce service. Les contrôleurs de média ne sont pas libérés ici :
   /// leur cycle de vie appartient au provider qui les a créés.
   Future<void> dispose() async {
+    _sleepTimer?.cancel();
     await _subscription.cancel();
     await _playlistSubscription.cancel();
     await _floatingSubscription?.cancel();

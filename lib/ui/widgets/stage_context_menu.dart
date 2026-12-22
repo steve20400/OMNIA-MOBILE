@@ -18,6 +18,7 @@ import '../player_focus.dart';
 import '../settings/settings_controller.dart';
 import '../shortcuts/default_keymap.dart';
 import '../shortcuts/shortcut_labels.dart';
+import '../sleep_timer_labels.dart';
 import '../tool_panel_controller.dart';
 import 'image_edit_dialog.dart';
 import 'omnia_menu.dart';
@@ -133,6 +134,33 @@ class _StageContextMenuState extends ConsumerState<StageContextMenu> {
               ),
           ],
         ),
+        // Minuterie de sommeil : une pause dans un moment, ou à la fin du
+        // fichier.
+        if (hasMedia && state.mediaType.isAv)
+          OmniaSubmenu(
+            icon: Icons.bedtime_outlined,
+            label: l10n.sleepTimer,
+            trailing: sleepTimerLabel(l10n, state),
+            children: [
+              OmniaMenuItem(
+                label: l10n.sleepTimerOff,
+                active: !state.sleepTimerActive,
+                icon: state.sleepTimerActive ? null : Icons.check_rounded,
+                onPressed: () => ref.dispatch(const SetSleepTimer()),
+              ),
+              for (final minutes in sleepTimerChoices)
+                OmniaMenuItem(
+                  label: '$minutes min',
+                  onPressed: () => ref.dispatch(SetSleepTimer(minutes: minutes)),
+                ),
+              OmniaMenuItem(
+                label: l10n.sleepTimerEndOfFile,
+                active: state.sleepAtEndOfFile,
+                icon: state.sleepAtEndOfFile ? Icons.check_rounded : null,
+                onPressed: () => ref.dispatch(const SetSleepTimer(endOfFile: true)),
+              ),
+            ],
+          ),
         if (hasMedia && state.hasVideo) ...[
           const OmniaMenuDivider(),
           OmniaMenuItem(
