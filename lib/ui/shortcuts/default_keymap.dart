@@ -150,8 +150,9 @@ Object resolveShortcut(ShortcutAction action, AppPreferences prefs) {
     ShortcutAction.volumeUp => const VolumeRelative(5),
     ShortcutAction.volumeDown => const VolumeRelative(-5),
     ShortcutAction.toggleMute => const ToggleMute(),
-    ShortcutAction.speedUp => const SpeedRelative(0.25),
-    ShortcutAction.speedDown => const SpeedRelative(-0.25),
+    // Au pas de 0,05 : 1, 1,05, 1,1… (retour du 30 décembre).
+    ShortcutAction.speedUp => const SpeedRelative(0.05),
+    ShortcutAction.speedDown => const SpeedRelative(-0.05),
     ShortcutAction.speedReset => const SetSpeed(1.0),
     ShortcutAction.nextFile => const NextFile(),
     ShortcutAction.previousFile => const PreviousFile(),

@@ -62,6 +62,13 @@ void main() {
       expect(part(document, document.copyWith(currentPage: 5)), isTrue);
     });
 
+    test('un zoom part, un tremblement non (retour du 30 décembre)', () {
+      // Pincer pour zoomer sur le téléphone ne faisait que défiler sur le PC :
+      // le zoom ne partait pas.
+      expect(part(document, document.copyWith(zoom: 1.6)), isTrue);
+      expect(part(document, document.copyWith(zoom: 1.005)), isFalse);
+    });
+
     test('en lecture, la position seule ne part que toutes les demi-secondes', () {
       // Elle change à chaque image : sans cette retenue, le miroir enverrait
       // soixante états par seconde pour dire que le temps passe.

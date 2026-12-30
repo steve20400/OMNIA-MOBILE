@@ -47,6 +47,7 @@ class MainActivity: FlutterActivity() {
     private val PERMISSION_CHANNEL = "dev.omnia.mobile/permissions"
     private val UPDATE_CHANNEL = "dev.omnia.mobile/update"
     private val PLAYBACK_CHANNEL = "dev.omnia.mobile/playback"
+    private val AUDIO_CHANNEL = "dev.omnia.mobile/audio"
 
     private var intentMethodChannel: MethodChannel? = null
 
@@ -123,6 +124,7 @@ class MainActivity: FlutterActivity() {
             }
             openDescriptors.clear()
         }
+        LoudnessBoost.releaseAll()
         intentWorker.shutdownNow()
         providerWorker.shutdownNow()
         libraryWorker.shutdownNow()
@@ -1447,6 +1449,21 @@ class MainActivity: FlutterActivity() {
                     BackgroundPlaybackService.hide()
                     result.success(true)
                 }
+                else -> result.notImplemented()
+            }
+        }
+
+        // Amplification au-delà de 100 % : la session audio de mpv et l'effet
+        // du système posé dessus (LoudnessBoost.kt).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, AUDIO_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "newSession" -> result.success(LoudnessBoost.newSession(this))
+                "setGain" -> result.success(
+                    LoudnessBoost.setGain(
+                        call.argument<Int>("session") ?: -1,
+                        call.argument<Int>("millibels") ?: 0
+                    )
+                )
                 else -> result.notImplemented()
             }
         }

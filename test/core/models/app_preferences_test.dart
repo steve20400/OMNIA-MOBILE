@@ -138,7 +138,7 @@ void main() {
     });
 
     test('la vitesse suit le pas de 0,25', () {
-      expect(AppPreferences.defaults.copyWith(defaultSpeed: 1.3).defaultSpeed, 1.25);
+      expect(AppPreferences.defaults.copyWith(defaultSpeed: 1.33).defaultSpeed, 1.35);
       expect(AppPreferences.defaults.copyWith(defaultSpeed: 0.1).defaultSpeed, 0.25);
     });
   });

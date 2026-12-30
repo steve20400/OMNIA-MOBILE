@@ -166,6 +166,22 @@ class _ContinuousViewState extends ConsumerState<_ContinuousView> {
     }
   }
 
+  /// La place dans le document au moment où l'écran a tourné.
+  double? _fractionBeforeResize;
+
+  /// Après une rotation : la largeur de la page, puis la même place dans le
+  /// document qu'avant.
+  void _refitAfterResize() {
+    final fraction = _fractionBeforeResize;
+    _fractionBeforeResize = null;
+    if (!widget.session.viewer.isReady) return;
+    _fitToWidth();
+    if (fraction == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.dispatch(ScrollTo(fraction));
+    });
+  }
+
   void _onPointerSignal(PointerSignalEvent event) {
     if (event is! PointerScrollEvent) return;
     if (HardwareKeyboard.instance.isControlPressed) return; // Ctrl gère le zoom
@@ -220,13 +236,16 @@ class _ContinuousViewState extends ConsumerState<_ContinuousView> {
       onPointerSignal: _onPointerSignal,
       child: LayoutBuilder(
         builder: (context, constraints) {
+          // Écran tourné : on recadre une fois, la nouvelle mise en page
+          // faite. Recadrer tout de suite — deux fois, avec la géométrie
+          // d'avant la rotation — interrompait le défilement en cours, ou
+          // envoyait la vue hors du document (retour du 30 décembre : « le
+          // scroll plante » après une rotation).
           if (_lastWidth != null && (constraints.maxWidth - _lastWidth!).abs() > 2) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) _fitToWidth();
-            });
+            _fractionBeforeResize ??= ref.read(playbackStateProvider).scrollFraction;
             _resizeDebounce?.cancel();
-            _resizeDebounce = Timer(const Duration(milliseconds: 50), () {
-              if (mounted) _fitToWidth();
+            _resizeDebounce = Timer(const Duration(milliseconds: 300), () {
+              if (mounted) _refitAfterResize();
             });
           }
           _lastWidth = constraints.maxWidth;

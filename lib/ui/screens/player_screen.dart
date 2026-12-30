@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/commands/player_command.dart';
 import '../../core/commands/player_command_bus.dart';
+import '../../core/models/end_of_playback_mode.dart';
 import '../../core/models/media_type.dart';
 import '../../core/models/playback_state.dart';
 import '../../core/models/playback_status.dart';
@@ -16,6 +17,7 @@ import '../../core/providers.dart';
 import '../../core/services/mobile_window_service.dart';
 import '../../core/services/screen_wake.dart';
 import '../../core/utils/content_uri.dart';
+import '../../core/utils/time_format.dart';
 import '../../l10n/app_localizations.dart';
 import '../file_dialogs.dart';
 import '../osd/osd_controller.dart';
@@ -25,6 +27,7 @@ import '../settings/settings_screen.dart';
 import '../sleep_timer_labels.dart';
 import '../theme/omnia_theme.dart';
 import '../widgets/beam_progress_bar.dart';
+import '../widgets/control_bar.dart' show endModeIcon, endModeLabel;
 import '../widgets/decoder_info_overlay.dart';
 import '../widgets/document_bar.dart';
 import '../widgets/home_menu_button.dart';
@@ -37,6 +40,7 @@ import '../widgets/omnia_wordmark.dart';
 import '../widgets/overlay_permission_dialog.dart';
 import '../widgets/side_panel.dart';
 import '../widgets/stage.dart';
+import '../widgets/track_menus.dart' show pickSubtitleFile;
 import 'home_shell.dart';
 
 enum _DragGestureType { none, volume, brightness, scrub }
@@ -515,13 +519,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
     // en plein film. Écoutée sans l'image, la vidéo laisse le téléphone se
     // mettre en veille : c'est tout l'intérêt. « Toujours au premier plan »
     // garde l'écran allumé dans tous les cas.
-    ref.listen<bool>(
+    ref.listen<WakeNeed>(
       playbackStateProvider.select(
-        (s) =>
-            s.alwaysOnTop ||
-            shouldKeepScreenAwake(playing: s.isPlaying, hasVideo: s.showsVideo),
+        (s) => s.alwaysOnTop ? WakeNeed.display : wakeNeedFor(s),
       ),
-      (_, keepAwake) => ref.read(screenWakeProvider).setKeepAwake(keepAwake),
+      (_, need) => ref.read(screenWakeProvider).setNeed(need),
     );
 
     // Réinitialise la luminosité et déverrouille l'écran à l'ouverture d'un nouveau fichier
@@ -1376,7 +1378,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
-                            '${playback.speed}×',
+                            '${formatSpeed(playback.speed)}×',
                             style: TextStyle(color: colors.projector, fontWeight: FontWeight.bold, fontFamily: OmniaFonts.mono),
                           ),
                         ),
@@ -1385,6 +1387,23 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
                           _showSpeedSelector(context, playback, colors);
                         },
                       ),
+
+                      // Fin du fichier : enchaîner, répéter, boucler le dossier
+                      // ou s'arrêter, sans passer par les paramètres de
+                      // l'application (retour du 30 décembre).
+                      if (playback.mediaType.isAv)
+                        ListTile(
+                          leading: Icon(endModeIcon(playback.endMode), color: colors.projector),
+                          title: Text(l10n.endModeLabel, style: TextStyle(color: colors.screen, fontFamily: OmniaFonts.ui, fontWeight: FontWeight.w600)),
+                          trailing: Text(
+                            endModeLabel(l10n, playback.endMode),
+                            style: TextStyle(color: colors.dust, fontSize: 13),
+                          ),
+                          onTap: () {
+                            Navigator.of(sheetContext).pop();
+                            _showEndModeSelector(context, playback);
+                          },
+                        ),
 
                       // Format d'image / Aspect Ratio
                       ListTile(
@@ -1401,12 +1420,15 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
                       ),
 
                       // Pistes audio
-                      if (playback.audioTracks.isNotEmpty)
+                      // Toujours là sur un son ou une vidéo : on ne le
+                      // voyait qu'avec des pistes déjà annoncées.
+                      if (playback.mediaType.isAv)
                         ListTile(
                           leading: Icon(Icons.audiotrack_rounded, color: colors.projector),
                           title: Text('Piste audio', style: TextStyle(color: colors.screen, fontFamily: OmniaFonts.ui, fontWeight: FontWeight.w600)),
                           trailing: Text(
-                            playback.audioTracks.firstWhereOrNull((t) => t.id == playback.audioTrackId)?.title ?? 'Auto',
+                            playback.audioTracks.firstWhereOrNull((t) => t.id == playback.audioTrackId)?.label ??
+                                (playback.audioTracks.length == 1 ? playback.audioTracks.first.label : 'Auto'),
                             style: TextStyle(color: colors.dust, fontSize: 13),
                           ),
                           onTap: () {
@@ -1416,12 +1438,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
                         ),
 
                       // Sous-titres
-                      if (playback.subtitleTracks.isNotEmpty)
+                      // Toujours là sur une vidéo : sans sous-titres intégrés,
+                      // on peut en charger depuis un fichier.
+                      if (playback.hasVideo)
                         ListTile(
                           leading: Icon(Icons.subtitles_rounded, color: colors.projector),
                           title: Text('Sous-titres', style: TextStyle(color: colors.screen, fontFamily: OmniaFonts.ui, fontWeight: FontWeight.w600)),
                           trailing: Text(
-                            playback.subtitleTracks.firstWhereOrNull((t) => t.id == playback.subtitleTrackId)?.title ?? 'Désactivés',
+                            playback.subtitleTracks.firstWhereOrNull((t) => t.id == playback.subtitleTrackId)?.label ?? 'Désactivés',
                             style: TextStyle(color: colors.dust, fontSize: 13),
                           ),
                           onTap: () {
@@ -1583,41 +1607,89 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
     );
   }
 
+  /// Un en-tête de feuille : une icône et un titre.
+  Widget _sheetTitle(OmniaColors colors, IconData icon, String title) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+      child: Row(
+        children: [
+          Icon(icon, color: colors.projector, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              title,
+              style: TextStyle(fontFamily: OmniaFonts.ui, fontWeight: FontWeight.bold, fontSize: 16, color: colors.screen),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Une ligne de choix, cochée quand elle est retenue.
+  Widget _sheetChoice(
+    OmniaColors colors,
+    String label, {
+    required bool selected,
+    required VoidCallback? onTap,
+    IconData? icon,
+  }) {
+    return ListTile(
+      leading: icon == null ? null : Icon(icon, color: selected ? colors.projector : colors.dust),
+      title: Text(
+        label,
+        style: TextStyle(
+          color: onTap == null ? colors.dust : (selected ? colors.projector : colors.screen),
+          fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+        ),
+      ),
+      trailing: selected ? Icon(Icons.check_rounded, color: colors.projector) : null,
+      onTap: onTap,
+    );
+  }
+
   void _showAudioTrackSelector(BuildContext context, PlaybackState playback, OmniaColors _) {
     final colors = context.colors;
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: colors.curtain,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (ctx) {
-        return SafeArea(
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text('Pistes audio', style: TextStyle(color: colors.screen, fontWeight: FontWeight.bold, fontSize: 16)),
-              ),
-              Divider(color: colors.seam, height: 1),
-              Expanded(
-                child: ListView(
-                  children: playback.audioTracks.map((track) {
-                    final isSelected = playback.audioTrackId == track.id;
-                    return ListTile(
-                      title: Text(track.title ?? track.language ?? track.id, style: TextStyle(color: isSelected ? colors.projector : colors.screen, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
-                      trailing: isSelected ? Icon(Icons.check_rounded, color: colors.projector) : null,
-                      onTap: () {
-                        ref.dispatch(SetAudioTrack(track.id));
-                        Navigator.of(ctx).pop();
-                      },
-                    );
-                  }).toList(),
+              _sheetTitle(colors, Icons.audiotrack_rounded, 'Piste audio'),
+              if (playback.audioTracks.length > 1)
+                _sheetChoice(
+                  colors,
+                  'Automatique',
+                  selected: playback.audioTrackId == null,
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    ref.dispatch(const SetAudioTrack(null));
+                  },
                 ),
-              ),
+              if (playback.audioTracks.isEmpty)
+                _sheetChoice(colors, 'Aucune piste annoncée par ce fichier', selected: false, onTap: null)
+              else
+                for (final track in playback.audioTracks)
+                  _sheetChoice(
+                    colors,
+                    track.label,
+                    // Une seule piste : c'est celle qu'on entend.
+                    selected: playback.audioTrackId == track.id || playback.audioTracks.length == 1,
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      ref.dispatch(SetAudioTrack(track.id));
+                    },
+                  ),
+              const SizedBox(height: 8),
             ],
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 
@@ -1627,43 +1699,84 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
       context: context,
       backgroundColor: colors.curtain,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (ctx) {
-        return SafeArea(
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text('Sous-titres', style: TextStyle(color: colors.screen, fontWeight: FontWeight.bold, fontSize: 16)),
-              ),
-              Divider(color: colors.seam, height: 1),
-              ListTile(
-                title: Text('Désactiver les sous-titres', style: TextStyle(color: playback.subtitleTrackId == null ? colors.projector : colors.screen)),
-                trailing: playback.subtitleTrackId == null ? Icon(Icons.check_rounded, color: colors.projector) : null,
+              _sheetTitle(colors, Icons.subtitles_rounded, 'Sous-titres'),
+              _sheetChoice(
+                colors,
+                'Désactivés',
+                selected: playback.subtitleTrackId == null,
                 onTap: () {
-                  ref.dispatch(const SetSubtitleTrack(null));
                   Navigator.of(ctx).pop();
+                  ref.dispatch(const SetSubtitleTrack(null));
                 },
               ),
-              Expanded(
-                child: ListView(
-                  children: playback.subtitleTracks.map((track) {
-                    final isSelected = playback.subtitleTrackId == track.id;
-                    return ListTile(
-                      title: Text(track.title ?? track.language ?? track.id, style: TextStyle(color: isSelected ? colors.projector : colors.screen, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
-                      trailing: isSelected ? Icon(Icons.check_rounded, color: colors.projector) : null,
-                      onTap: () {
-                        ref.dispatch(SetSubtitleTrack(track.id));
-                        Navigator.of(ctx).pop();
-                      },
-                    );
-                  }).toList(),
+              for (final track in playback.subtitleTracks)
+                _sheetChoice(
+                  colors,
+                  track.label,
+                  selected: playback.subtitleTrackId == track.id,
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    ref.dispatch(SetSubtitleTrack(track.id));
+                  },
                 ),
+              Divider(color: colors.seam, height: 1),
+              // Un fichier de sous-titres (.srt, .ass, .vtt…) à côté de la
+              // vidéo, ou téléchargé : il s'ajoute aux pistes.
+              _sheetChoice(
+                colors,
+                'Charger un fichier de sous-titres…',
+                icon: Icons.file_open_rounded,
+                selected: false,
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  unawaited(pickSubtitleFile(ref));
+                },
               ),
+              const SizedBox(height: 8),
             ],
           ),
-        );
-      },
+        ),
+      ),
+    );
+  }
+
+  /// Fin du fichier : enchaîner, répéter, boucler le dossier ou s'arrêter.
+  void _showEndModeSelector(BuildContext context, PlaybackState playback) {
+    final colors = context.colors;
+    final l10n = AppLocalizations.of(context);
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: colors.curtain,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _sheetTitle(colors, Icons.repeat_rounded, l10n.endModeLabel),
+              for (final mode in EndOfPlaybackMode.values)
+                _sheetChoice(
+                  colors,
+                  endModeLabel(l10n, mode),
+                  icon: endModeIcon(mode),
+                  selected: playback.endMode == mode,
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    ref.dispatch(SetLoopMode(mode));
+                  },
+                ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -1718,72 +1831,108 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with WidgetsBinding
     );
   }
 
+  /// La vitesse, au pas de 0,05 : 1, 1,05, 1,1… et autant pour ralentir
+  /// (retour du 30 décembre : de 1 à 1,25 d'un coup, c'était trop).
   void _showSpeedSelector(BuildContext context, PlaybackState playback, OmniaColors _) {
     final colors = context.colors;
-    const speeds = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 4.0];
+    const presets = [0.5, 0.75, 0.9, 1.0, 1.1, 1.25, 1.5, 2.0];
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: colors.curtain,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Vitesse de lecture',
-                      style: TextStyle(
-                        fontFamily: OmniaFonts.ui,
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: colors.screen,
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+          // La feuille suit la vitesse : chaque cran se voit aussitôt.
+          child: Consumer(
+            builder: (context, ref, _) {
+              final speed = ref.watch(playbackStateProvider.select((s) => s.speed));
+              final label = '${formatSpeed(speed)}×';
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: _sheetTitle(colors, Icons.speed_rounded, 'Vitesse de lecture')),
+                      IconButton(
+                        icon: Icon(Icons.close_rounded, color: colors.dust),
+                        onPressed: () => Navigator.of(ctx).pop(),
                       ),
-                    ),
-                    IconButton(
-                      icon: Icon(Icons.close_rounded, color: colors.dust),
-                      onPressed: () => Navigator.of(ctx).pop(),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    for (final s in speeds)
-                      ChoiceChip(
-                        label: Text('${s}x'),
-                        selected: (playback.speed - s).abs() < 0.05,
-                        selectedColor: colors.projector.withValues(alpha: 0.3),
-                        labelStyle: TextStyle(
-                          color: (playback.speed - s).abs() < 0.05
-                              ? colors.projector
-                              : colors.screen,
-                          fontWeight: (playback.speed - s).abs() < 0.05
-                              ? FontWeight.bold
-                              : FontWeight.normal,
+                    ],
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      OmniaIconButton(
+                        icon: Icons.remove_rounded,
+                        size: 52,
+                        iconSize: 28,
+                        tooltip: 'Plus lent (−0,05)',
+                        onPressed: speed > PlaybackState.minSpeed
+                            ? () => ref.dispatch(const SpeedRelative(-PlaybackState.speedStep))
+                            : null,
+                      ),
+                      SizedBox(
+                        width: 120,
+                        child: Text(
+                          label,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: OmniaFonts.mono,
+                            fontSize: 28,
+                            fontWeight: FontWeight.bold,
+                            color: colors.projector,
+                          ),
                         ),
-                        onSelected: (_) {
-                          ref.dispatch(SetSpeed(s));
-                          Navigator.of(ctx).pop();
-                        },
                       ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-              ],
-            ),
+                      OmniaIconButton(
+                        icon: Icons.add_rounded,
+                        size: 52,
+                        iconSize: 28,
+                        tooltip: 'Plus rapide (+0,05)',
+                        onPressed: speed < PlaybackState.maxSpeed
+                            ? () => ref.dispatch(const SpeedRelative(PlaybackState.speedStep))
+                            : null,
+                      ),
+                    ],
+                  ),
+                  Slider(
+                    value: speed.clamp(PlaybackState.minSpeed, PlaybackState.maxSpeed),
+                    min: PlaybackState.minSpeed,
+                    max: PlaybackState.maxSpeed,
+                    // Un cran tous les 0,05.
+                    divisions: ((PlaybackState.maxSpeed - PlaybackState.minSpeed) / PlaybackState.speedStep).round(),
+                    label: label,
+                    onChanged: (v) => ref.dispatch(SetSpeed(PlaybackState.roundSpeed(v))),
+                  ),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final s in presets)
+                        ChoiceChip(
+                          label: Text('${formatSpeed(s)}×'),
+                          selected: (speed - s).abs() < 0.001,
+                          selectedColor: colors.projector.withValues(alpha: 0.3),
+                          labelStyle: TextStyle(
+                            color: (speed - s).abs() < 0.001 ? colors.projector : colors.screen,
+                            fontWeight: (speed - s).abs() < 0.001 ? FontWeight.bold : FontWeight.normal,
+                          ),
+                          onSelected: (_) => ref.dispatch(SetSpeed(s)),
+                        ),
+                    ],
+                  ),
+                ],
+              );
+            },
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 

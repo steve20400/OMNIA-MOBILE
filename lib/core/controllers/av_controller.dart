@@ -19,6 +19,7 @@ import '../models/track_info.dart';
 import '../models/video_adjust.dart';
 import '../utils/content_uri.dart';
 import '../utils/os_errors.dart';
+import '../services/loudness_boost.dart';
 import '../utils/volume_curve.dart';
 import 'frame_capturer.dart';
 import 'media_controller.dart';
@@ -236,6 +237,20 @@ class AvController implements MediaController, FrameCapturer, StreamRecorder {
 
       await _setProperty('volume-max', '200');
 
+      // Au-delà de 100 %, l'amplification passe par l'effet du système, posé
+      // sur la session audio de mpv : il compresse au lieu d'écrêter (retour
+      // du 30 décembre, loudness_boost.dart). La session se donne avant la
+      // première ouverture : mpv la lit en créant sa sortie audio.
+      final boost = Platform.isAndroid ? await LoudnessBoost.create() : null;
+      if (boost != null) {
+        // La sortie AudioTrack, la seule qui lit la session ; les autres
+        // restent en secours (la virgule finale).
+        await _setProperty('ao', 'audiotrack,');
+        if (await _setPropertyChecked('audiotrack-session-id', '${boost.session}')) {
+          _boost = boost;
+        }
+      }
+
       // Mise à l'échelle bilinéaire, sans correction de réduction : sur un
       // écran de téléphone la différence est invisible, et les filtres
       // coûteux prendraient du temps de GPU au décodage logiciel.
@@ -286,8 +301,15 @@ class AvController implements MediaController, FrameCapturer, StreamRecorder {
       s.duration.listen((duration) => _update((st) => st.copyWith(duration: duration))),
       s.buffering.listen((buffering) => _update((st) => st.copyWith(buffering: buffering))),
       // mpv rend son propre volume ; OMNIA parle en pourcentage (voir
-      // volume_curve.dart).
-      s.volume.listen((volume) => _update((st) => st.copyWith(volume: percentForMpvVolume(volume)))),
+      // volume_curve.dart). Amplifié par le système, mpv reste à 100 % : l'
+      // état garde alors le pourcentage demandé.
+      s.volume.listen(
+        (volume) => _update((st) {
+          if (_boost == null) return st.copyWith(volume: percentForMpvVolume(volume));
+          if (st.volume > 100 && volume >= 99.5) return st;
+          return st.copyWith(volume: volume);
+        }),
+      ),
       s.rate.listen((rate) {
         if (_opening && (rate - _persistedSpeed).abs() > 0.01) {
           // Pendant le chargement du fichier suivant, mpv réinitialise souvent le taux à 1.0.
@@ -444,6 +466,41 @@ class AvController implements MediaController, FrameCapturer, StreamRecorder {
     }
   }
 
+  /// Comme [_setProperty], et dit si mpv a bien retenu la valeur.
+  Future<bool> _setPropertyChecked(String name, String value) async {
+    final platform = player.platform;
+    if (platform is! NativePlayer) return false;
+    try {
+      await platform.setProperty(name, value);
+      return (await platform.getProperty(name)).trim() == value;
+    } on Object {
+      return false;
+    }
+  }
+
+  /// L'amplification du système au-delà de 100 % (Android) ; `null` ailleurs,
+  /// ou si le téléphone la refuse : mpv amplifie alors seul, avec la courbe
+  /// adoucie (volume_curve.dart).
+  LoudnessBoost? _boost;
+
+  /// Le volume [percent] d'OMNIA, confié au moteur.
+  ///
+  /// Jusqu'à 100 %, c'est le volume de mpv. Au-delà, sous Android, mpv reste
+  /// à 100 % et l'effet du système ajoute la loi de VLC (+18 dB à 200 %), en
+  /// compressant ce qui dépasserait.
+  Future<void> _applyVolume(double percent) async {
+    final boost = _boost;
+    if (boost != null) {
+      if (await boost.setGain(boostMillibelsFor(percent))) {
+        await player.setVolume(percent.clamp(0.0, 100.0).toDouble());
+        return;
+      }
+      // Effet perdu en route : mpv reprend seul l'amplification.
+      _boost = null;
+    }
+    await player.setVolume(mpvVolumeFor(percent));
+  }
+
   @override
   Future<void> open(MediaFile file, PlaybackStateSink sink) async {
     _sink = sink;
@@ -553,7 +610,7 @@ class AvController implements MediaController, FrameCapturer, StreamRecorder {
       await player.open(Media(source), play: true);
 
       await player.setRate(_persistedSpeed);
-      await player.setVolume(mpvVolumeFor(state.volume));
+      await _applyVolume(state.volume);
       await _setMuted(state.muted);
       await _setProperty('sub-visibility', state.subtitlesVisible ? 'yes' : 'no');
       await _setProperty('sub-scale', state.subtitleScale.toStringAsFixed(2));
@@ -792,7 +849,7 @@ class AvController implements MediaController, FrameCapturer, StreamRecorder {
   Future<void> _setVolume(double volume) async {
     final v = volume.clamp(PlaybackState.minVolume, PlaybackState.maxVolume);
     if (_sink?.state.muted ?? false) await _setMuted(false);
-    await player.setVolume(mpvVolumeFor(v));
+    await _applyVolume(v);
     _update((st) => st.copyWith(volume: v));
   }
 
@@ -802,10 +859,8 @@ class AvController implements MediaController, FrameCapturer, StreamRecorder {
   }
 
   Future<void> _setSpeed(double speed) async {
-    // Arrondi au pas de 0,25 puis bornage 0,25×–4×.
-    final steps = (speed / PlaybackState.speedStep).round();
-    final s = (steps * PlaybackState.speedStep)
-        .clamp(PlaybackState.minSpeed, PlaybackState.maxSpeed);
+    // Arrondi au pas de 0,05 puis bornage 0,25×–4×.
+    final s = PlaybackState.roundSpeed(speed);
     _persistedSpeed = s;
     await player.setRate(s);
     // En lecture rapide, mpv peut sauter des images en retard dès le

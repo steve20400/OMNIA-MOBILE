@@ -17,9 +17,23 @@ double vlcGain(double percent) {
 /// 130 %.
 double boostGainFor(double percent) => percent <= 100 ? 1.0 : vlcGain(percent);
 
-/// Gain du mobile à 200 %, en décibels : +10 dB. Sa libmpv n'embarque ni
-/// amplificateur ni limiteur de FFmpeg : il amplifie encore par le volume de
-/// mpv, avec cette courbe adoucie (CHANTIERS R.5).
+/// Le gain que l'effet LoudnessEnhancer d'Android ajoute au volume [percent],
+/// en millibels (100 mB = 1 dB) : la loi de VLC au-delà de 100 %, soit
+/// +18 dB à 200 % ; 0 jusqu'à 100 %.
+///
+/// Retour du 30 décembre : sur le téléphone, le son grésillait au-delà de
+/// 120-130 %. Sa libmpv n'embarque ni amplificateur ni limiteur de FFmpeg ;
+/// l'effet du système amplifie, et compresse ce qui dépasserait au lieu de
+/// l'écrêter (loudness_boost.dart).
+int boostMillibelsFor(double percent) {
+  final gain = boostGainFor(percent);
+  if (gain <= 1) return 0;
+  return (2000 * math.log(gain) / math.ln10).round();
+}
+
+/// Gain du mobile à 200 %, en décibels, quand le téléphone refuse l'effet
+/// ci-dessus : +10 dB. mpv amplifie alors seul, par son volume, avec cette
+/// courbe adoucie (CHANTIERS R.5).
 const double boostDecibelsAt200 = 10;
 
 /// Le volume à confier à mpv pour le pourcentage [percent] d'OMNIA.

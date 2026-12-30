@@ -14,6 +14,7 @@ import '../../core/utils/connect_mode.dart';
 import '../../core/utils/pairing_code.dart';
 import '../projection.dart';
 import '../theme/omnia_theme.dart';
+import 'connect_link_panel.dart';
 import 'connect_mode_notice.dart';
 import 'connect_transfer_widgets.dart';
 import 'omnia_button.dart';
@@ -122,6 +123,14 @@ class _OmniaConnectModalState extends ConsumerState<OmniaConnectModal> {
     }
   }
 
+  /// Revérifie le mode de liaison et refait le code d'appairage : l'adresse
+  /// annoncée dépend du mode choisi.
+  void _refreshPairing() {
+    if (!mounted) return;
+    setState(() => _isLoading = true);
+    unawaited(_initConnect());
+  }
+
   /// Code court que l'autre appareil peut recopier quand le scan échoue.
   String? get _manualCode {
     final data = _pairingData;
@@ -218,6 +227,14 @@ class _OmniaConnectModalState extends ConsumerState<OmniaConnectModal> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final service = ref.watch(omniaConnectServiceProvider);
+    // Un autre mode de liaison — ici ou dans les paramètres — change
+    // l'adresse à annoncer : le code d'appairage est refait.
+    ref.listen<String>(
+      preferencesProvider.select((p) => p.wirelessMode),
+      (previous, next) {
+        if (previous != next) _refreshPairing();
+      },
+    );
 
     final embedded = widget.embedded;
     return Container(
@@ -261,6 +278,14 @@ class _OmniaConnectModalState extends ConsumerState<OmniaConnectModal> {
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 16),
+
+              // Les réglages de la liaison, sans passer par les paramètres
+              // de l'application (retour du 30 décembre).
+              ConnectLinkPanel(
+                checking: _isLoading,
+                onCheck: _refreshPairing,
               ),
               const SizedBox(height: 16),
 

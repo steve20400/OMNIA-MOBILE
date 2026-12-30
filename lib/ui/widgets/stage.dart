@@ -162,10 +162,13 @@ class _MediaKitSurface extends ConsumerWidget {
       controller: ref.watch(videoControllerProvider),
       controls: (state) => const SizedBox.shrink(),
       // La surface met la vidéo en pause quand le téléphone se verrouille —
-      // sauf si on l'écoute sans l'image : verrouiller pendant le fondu qui
-      // l'efface ne doit pas couper le son.
-      pauseUponEnteringBackgroundMode:
-          !ref.watch(playbackStateProvider.select((s) => s.audioOnly)),
+      // sauf si on l'écoute sans l'image (verrouiller pendant le fondu qui
+      // l'efface ne doit pas couper le son), ou dans le mini-lecteur : retour
+      // du 30 décembre, en quittant l'application la vidéo de la fenêtre
+      // flottante se mettait en pause, et il fallait relancer la lecture.
+      pauseUponEnteringBackgroundMode: !ref.watch(
+        playbackStateProvider.select((s) => s.audioOnly || s.miniPlayer),
+      ),
       // La scène peint déjà le fond velours derrière la vidéo.
       fill: Colors.transparent,
       fit: fit,

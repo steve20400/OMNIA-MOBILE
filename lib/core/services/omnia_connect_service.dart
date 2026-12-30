@@ -693,6 +693,9 @@ class OmniaConnectService {
     if ((next.volume - sent.volume).abs() > 0.5) return true;
     if (next.currentPage != sent.currentPage) return true;
     if ((next.scrollFraction - sent.scrollFraction).abs() > 0.0005) return true;
+    // Le zoom aussi : pincer sur le téléphone ne faisait que défiler sur le
+    // PC (retour du 30 décembre).
+    if ((next.zoom - sent.zoom).abs() > 0.01) return true;
     final moved = (next.position - sent.position).inMilliseconds.abs();
     // En lecture, un battement par demi-seconde suffit à tenir les deux
     // appareils ensemble. À l'arrêt, la position ne bouge que si on la
@@ -730,6 +733,13 @@ class OmniaConnectService {
     final volume = (payload['volume'] as num?)?.toDouble();
     if (volume != null && (volume - _localState.volume).abs() > 0.5) {
       _remoteCommands.add(SetVolume(volume));
+    }
+
+    // Le zoom avant la position : la place dans le document dépend du zoom,
+    // et le défilement se calcule sur le zoom visé.
+    final zoom = (payload['zoom'] as num?)?.toDouble();
+    if (zoom != null && zoom.isFinite && zoom > 0 && (zoom - _localState.zoom).abs() > 0.01) {
+      _remoteCommands.add(SetZoom(zoom));
     }
 
     final page = (payload['page'] as num?)?.toInt();
@@ -1368,6 +1378,10 @@ class OmniaConnectClient {
         'volume': state.volume,
         'page': state.currentPage,
         'scrollFraction': state.scrollFraction,
+        // Relatif à la largeur de la page (document) ou à l'image entière :
+        // les deux appareils l'entendent de la même façon, quelle que soit la
+        // taille de leur écran.
+        'zoom': state.zoom,
       },
     );
     try {

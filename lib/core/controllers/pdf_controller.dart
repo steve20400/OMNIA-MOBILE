@@ -411,14 +411,24 @@ class PdfController implements MediaController {
         if (viewer.isReady) {
           try {
             final visible = viewer.visibleRect;
-            final travel = viewer.documentSize.height - visible.height;
+            // Le zoom visé plutôt que celui affiché : un zoom reçu juste avant
+            // (lecture miroir) est encore en cours d'animation, et ce
+            // défilement l'annulait en repartant de l'ancien.
+            final cover = viewer.coverScale;
+            final current = viewer.currentZoom;
+            final zoom = cover > 0 && state.zoom.isFinite ? state.zoom * cover : current;
+            final height = current > 0 ? visible.height * current / zoom : visible.height;
+            final travel = viewer.documentSize.height - height;
             if (travel > 0) {
               final top = fraction.clamp(0.0, 1.0) * travel;
               await viewer.setZoom(
-                Offset(visible.center.dx, top + visible.height / 2),
-                viewer.currentZoom,
+                Offset(visible.center.dx, top + height / 2),
+                zoom,
                 duration: Duration.zero,
               );
+            } else if ((zoom - current).abs() > 0.0001) {
+              // Tout le document tient à l'écran : seul le zoom compte.
+              await viewer.setZoom(visible.center, zoom, duration: Duration.zero);
             }
           } on Object {
             // Vue en cours de mise en page : sa géométrie n'existe pas

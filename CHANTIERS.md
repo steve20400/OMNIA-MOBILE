@@ -3,11 +3,10 @@
 Inventaire des bugs et des fonctionnalités à venir, rangé par ordre de
 travail. Couvre les deux dépôts : `OMNIA-Descktop` et `OMNIA-MOBILE`.
 
-Source : tests de Steve des 3, 4, 7, 19 et 23 novembre 2026. Dernière mise
-à jour : 23 novembre 2026.
+Source : tests de Steve des 3, 4, 7, 19 et 23 novembre, des 17, 22 et 30
+décembre 2026. Dernière mise à jour : 30 décembre 2026.
 
-**Échéance : mise en ligne sur les plateformes le 1er décembre 2026.** Tout
-doit être fini dans la semaine du 23 novembre.
+**Échéance : mise en ligne sur les plateformes avant le 1er janvier 2027.**
 
 **Règle d'ordre** : on descend la liste. Les régressions d'abord — ce qui
 marchait et ne marche plus coûte plus cher que ce qui n'a jamais marché. Les
@@ -40,6 +39,127 @@ Seule la seconde vaut « réglé » : je ne peux pas lancer l'application ici.
 | 4.1 Accueil mobile à quatre onglets | ✅ | — |
 | 4.2 Actualiser la projection | ✅ | — |
 | 4.3 Transfert de fichiers | ✅ | — |
+
+---
+
+## U. Retours du 30 décembre
+
+Steve a testé les versions du 22 décembre (bureau v0.1.256, mobile
+v0.1.188) : onze points, plus la veille d'Ubuntu signalée en cours de route.
+Rien n'est compilé ici : la CI compile, Steve confirme.
+
+### U.1 — Ubuntu : la machine se met en veille pendant une vidéo
+
+Sans geste au clavier ni à la souris, la machine s'endormait en pleine
+vidéo. OMNIA ne demandait l'inhibition qu'au portail du bureau
+(`org.freedesktop.portal.Inhibit`, par wakelock_plus), et rien du tout
+pendant un son.
+
+- [x] Linux : la demande part par trois voies, chacune essayée à part —
+      le gestionnaire de session de GNOME (`org.gnome.SessionManager`,
+      veille et inactivité), l'économiseur d'écran
+      (`org.freedesktop.ScreenSaver`, KDE, XFCE…) et le portail
+      (`linux_screen_wake.dart`)
+- [x] Pour tout, pas seulement la vidéo (`wakeNeedFor`, `screen_wake.dart`,
+      identique dans les deux dépôts) : une vidéo qui joue garde l'écran
+      allumé ; un son, ou une vidéo écoutée sans l'image, garde la machine
+      éveillée et laisse l'écran s'éteindre ; un document ou une image en
+      plein écran garde l'écran allumé ; en pause, rien
+- [ ] À confirmer sous Ubuntu : une vidéo, puis un son, plus longtemps que
+      le délai de mise en veille réglé dans Paramètres → Énergie
+
+### U.2 — Mobile : le défilement se fige après une rotation
+
+À chaque changement de largeur, la vue se recadrait deux fois — tout de
+suite, puis 50 ms plus tard — avec la géométrie d'avant la rotation : le
+défilement en cours s'interrompait, ou la vue partait hors du document.
+
+- [x] Un seul recadrage, 300 ms après le dernier changement de largeur, puis
+      retour à la même place dans le document (`pdf_stage.dart`)
+
+### U.3 — Mobile : la fin du fichier dans le menu ⋮
+
+- [x] Entrée « Fin de lecture » pour un son ou une vidéo : s'arrêter,
+      passer au suivant, répéter le fichier, boucler sur le dossier — les
+      modes du bureau, sans passer par les paramètres
+
+### U.4 — La vitesse au pas de 0,05
+
+De 1 à 1,25 d'un coup, c'était trop.
+
+- [x] Les deux : pas de 0,05 dans les deux sens (1 ; 1,05 ; 1,1… et 0,95 ;
+      0,9…) pour les touches, les menus et la vitesse par défaut des
+      paramètres ; préréglages de 0,8 à 1,25 de 0,05 en 0,05
+      (`PlaybackState.roundSpeed`)
+- [x] Mobile : sélecteur −/+ 0,05, curseur cranté de 0,25 à 4, préréglages ;
+      la feuille suit la vitesse en direct
+
+### U.5 — Pistes audio et sous-titres toujours visibles
+
+- [x] Mobile, menu ⋮ : « Piste audio » pour tout son ou vidéo, même avec une
+      seule piste ou aucune annoncée ; « Sous-titres » pour toute vidéo,
+      avec « Charger un fichier de sous-titres… »
+- [x] Bureau : le bouton de piste audio de la barre apparaît dès qu'une vidéo
+      s'affiche, et le menu contextuel a toujours son sous-menu (ils
+      n'apparaissaient qu'à partir de deux pistes). Les sous-titres y
+      étaient déjà pour toute vidéo
+
+### U.6 — Projection miroir : le zoom
+
+Pincer pour zoomer sur le téléphone ne faisait que défiler sur le PC : le
+zoom ne partait pas.
+
+- [x] Le zoom part avec l'état du miroir, et l'appareil qui suit l'applique
+      avant la position. Dans tous les sens : téléphone → téléphone,
+      téléphone → machine, machine → téléphone, machine → machine — le
+      service est le même des deux côtés
+- [x] Image : le pincement (écran ou pavé tactile) rejoint le zoom de la
+      lecture, sur les deux ; double-toucher réajuste et oublie le pincement
+- [x] PDF : le défilement reçu se calcule sur le zoom visé — il annulait le
+      zoom encore en cours d'animation
+
+### U.7 — Mobile : le son grésille au-delà de 120-130 %
+
+VLC reste propre jusqu'à 200 % (son maximum). La libmpv d'Android
+(libmpv-android-video-build v1.1.7) n'embarque que les filtres FFmpeg
+`overlay` et `equalizer` : ni amplificateur, ni limiteur. mpv amplifiait
+par son volume, et écrêtait.
+
+- [x] Au-delà de 100 %, l'effet LoudnessEnhancer d'Android, posé sur la
+      session audio de mpv (`audiotrack-session-id`) : la loi de VLC, +18 dB
+      à 200 %, compressée au lieu d'écrêtée ; mpv reste à 100 %
+      (`LoudnessBoost.kt`, `loudness_boost.dart`)
+- [x] Si le téléphone refuse l'effet : l'ancienne courbe (+10 dB à 200 %)
+- [ ] À confirmer à l'oreille : 150 % puis 200 % sur un morceau déjà fort
+
+### U.8 — Mini-lecteur : la lecture s'arrêtait en quittant l'application
+
+media_kit met la vidéo en pause quand l'application passe en arrière-plan
+(`pauseUponEnteringBackgroundMode`, vrai par défaut).
+
+- [x] Mobile : plus de pause dans le mini-lecteur (ni à l'écoute sans
+      l'image) ; ailleurs, quitter l'application met toujours en pause
+- [x] Bureau : une fenêtre réduite ou cachée ne met jamais en pause
+
+### U.9 — Mobile : OMNIA Connect, la liaison sans passer par les paramètres
+
+- [x] Panneau dépliable en haut d'OMNIA Connect : mode de liaison (Wi-Fi,
+      point d'accès, Bluetooth), mode de projection (fichier, miroir,
+      écran), et « Vérifier les adresses », qui refait le code
+      d'appairage. Changer de liaison le refait aussi
+      (`connect_link_panel.dart`) ; les paramètres gardent les mêmes choix
+
+### U.10 — Mobile : la batterie
+
+- Rien de continu trouvé en dehors de la lecture elle-même. Laissé en
+  l'état, comme convenu ; une option « économie d'énergie » (moins
+  d'effets, position rafraîchie moins souvent) reste possible plus tard
+
+### U.11 — Ubuntu : publier en snap
+
+- [ ] Guide à part, pour Claude Code sur la machine Ubuntu de Steve : nom
+      réservé, licences (FFmpeg et mpv LGPL à compiler dans le snap),
+      `snapcraft.yaml`, envoi au Snap Store
 
 ---
 

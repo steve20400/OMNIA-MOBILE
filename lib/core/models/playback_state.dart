@@ -78,10 +78,21 @@ class PlaybackState {
   /// Bornes et pas de vitesse.
   static const double minSpeed = 0.25;
   static const double maxSpeed = 4.0;
-  static const double speedStep = 0.25;
+  /// Retour du 30 décembre : de 1 à 1,25 d'un coup, c'était trop. Le pas est
+  /// de 0,05 — 1, 1,05, 1,1… —, et autant pour ralentir.
+  static const double speedStep = 0.05;
+
+  /// [speed] ramenée au pas de 0,05 et bornée. Par vingtièmes plutôt que par
+  /// multiples de 0,05 : 21 × 0,05 ne tombe pas juste en virgule flottante,
+  /// 21 / 20 si.
+  static double roundSpeed(double speed) =>
+      ((speed * 20).round() / 20).clamp(minSpeed, maxSpeed).toDouble();
 
   /// Vitesses proposées par les menus (barre de contrôles, clic droit).
-  static const List<double> speedPresets = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 3.0, 4.0];
+  static const List<double> speedPresets = [
+    0.25, 0.5, 0.75, 0.8, 0.85, 0.9, 0.95, //
+    1.0, 1.05, 1.1, 1.15, 1.2, 1.25, 1.5, 1.75, 2.0, 3.0, 4.0,
+  ];
 
   /// Bornes de zoom des documents.
   static const double minZoom = 0.25;

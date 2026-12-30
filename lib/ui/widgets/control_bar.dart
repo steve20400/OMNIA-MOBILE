@@ -408,7 +408,9 @@ class _ControlBarState extends ConsumerState<ControlBar> {
             ),
           ],
         ),
-      if (state.audioTracks.length >= 2)
+      // Retour du 30 décembre : le choix de la piste audio doit se trouver,
+      // même quand la vidéo n'en a qu'une.
+      if (state.showsVideo || state.audioTracks.length >= 2)
         _Control(
           const ControlSlot(id: 'audioTrack', width: icon, priority: 6),
           const AudioTrackMenuButton(),

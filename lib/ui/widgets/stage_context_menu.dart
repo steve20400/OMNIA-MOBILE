@@ -177,12 +177,12 @@ class _StageContextMenuState extends ConsumerState<StageContextMenu> {
             label: l10n.subtitles,
             children: subtitleMenuItems(context, ref, state),
           ),
-          if (state.audioTracks.length > 1)
-            OmniaSubmenu(
-              icon: Icons.audiotrack_rounded,
-              label: l10n.audioTracks,
-              children: audioTrackMenuItems(context, ref, state),
-            ),
+          // Toujours là, même avec une seule piste (retour du 30 décembre).
+          OmniaSubmenu(
+            icon: Icons.audiotrack_rounded,
+            label: l10n.audioTracks,
+            children: audioTrackMenuItems(context, ref, state),
+          ),
           OmniaSubmenu(
             icon: Icons.tune_rounded,
             label: l10n.image,
