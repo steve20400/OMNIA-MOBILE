@@ -46,7 +46,8 @@ Seule la seconde vaut « réglé » : je ne peux pas lancer l'application ici.
 
 Steve a testé les versions du 22 décembre (bureau v0.1.256, mobile
 v0.1.188) : onze points, plus la veille d'Ubuntu signalée en cours de route.
-Rien n'est compilé ici : la CI compile, Steve confirme.
+Rien n'est compilé ici : la CI compile, Steve confirme. Bureau : vert en
+**v0.1.257**.
 
 ### U.1 — Ubuntu : la machine se met en veille pendant une vidéo
 
@@ -157,9 +158,17 @@ media_kit met la vidéo en pause quand l'application passe en arrière-plan
 
 ### U.11 — Ubuntu : publier en snap
 
-- [ ] Guide à part, pour Claude Code sur la machine Ubuntu de Steve : nom
-      réservé, licences (FFmpeg et mpv LGPL à compiler dans le snap),
-      `snapcraft.yaml`, envoi au Snap Store
+- [x] Guide pour Claude Code sur la machine Ubuntu de Steve, dans le dépôt
+      bureau : `docs/deploiement-snap-ubuntu.pdf` (et sa version texte,
+      `docs/DEPLOIEMENT_SNAP.md`) — contexte, licence, compte et nom
+      (`omnia-player`), construction, vérifications, publication
+- [x] Brouillon `snap/snapcraft.yaml` (dépôt bureau) : FFmpeg et libmpv
+      compilés en LGPL, avec des garde-fous qui arrêtent la construction
+      sinon ; la libmpv2 et le FFmpeg d'Ubuntu, sous GPL, n'y entrent pas
+- [x] Dans un snap, la mise à jour intégrée se coupe : c'est snapd qui met
+      OMNIA à jour (`UpdateService.managedBySnap`)
+- [ ] Construire, essayer et publier sur Ubuntu ; puis
+      `THIRD_PARTY_NOTICES.md` et l'écran Licences pour le cas du snap
 
 ---
 
